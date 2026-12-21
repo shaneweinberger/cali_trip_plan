@@ -46,6 +46,8 @@
     return `<span><small>Start</small>${when(s[0])}</span><span><small>Home</small>${when(s[s.length - 1])}</span>`;
   }
 
+  const choiceNote = (o, v) => esc((o.choices.find(c => c.v === v) || {}).note || '');
+
   function control(p, o) {
     const v = opts[p.id][o.key];
     if (o.toggle) {
@@ -58,7 +60,7 @@
     return `<div class="ctl"><span class="ctl-lbl" id="l-${p.id}-${o.key}">${esc(o.label)}</span>
       <div class="seg" role="radiogroup" aria-labelledby="l-${p.id}-${o.key}">
         ${o.choices.map(c => `<button type="button" role="radio" aria-checked="${c.v === v}" data-p="${p.id}" data-k="${o.key}" data-v="${c.v}">${esc(c.label)}</button>`).join('')}
-      </div>${o.hint ? `<p class="ctl-hint">${esc(o.hint)}</p>` : ''}</div>`;
+      </div>${o.hint ? `<p class="ctl-hint">${esc(o.hint)}</p>` : ''}<p class="ctl-hint" data-note="${p.id}-${o.key}">${choiceNote(o, v)}</p></div>`;
   }
 
   const photo = s => {
@@ -93,6 +95,8 @@
         <div class="card-top"><b class="num">${k + 1}</b><span>Stop ${k + 1} of ${list.length}</span>${s.key ? '<em>Highlight</em>' : ''}</div>
         <h4>${esc(s.what)}</h4>
         <p class="card-time">${around(s)}</p>
+        ${s.extra ? `<p class="card-extra">${esc(s.extra)}</p>` : ''}
+        ${s.link ? `<a class="card-link" href="${esc(s.link)}" target="_blank" rel="noopener">See the trail on AllTrails ↗</a>` : ''}
         ${s.text ? `<p class="card-text">${esc(s.text)}</p>` : ''}
         ${photo(s)}
       </article>`).join('');
@@ -280,6 +284,7 @@
       opts[p.id][o.key] = v; save();
       if (o.toggle) { b.setAttribute('aria-checked', v); $('span', b).textContent = v ? 'Yes' : 'Skip'; }
       else $$(`[data-p="${p.id}"][data-k="${o.key}"]`).forEach(x => x.setAttribute('aria-checked', x.dataset.v === v));
+      if (!o.toggle) { const n = $(`[data-note="${p.id}-${o.key}"]`); if (n) n.innerHTML = choiceNote(o, v); }
       renderPlan(p, true);
       $(`[data-facts="${p.id}"]`).innerHTML = facts(p);
       drawMap(p);
