@@ -270,6 +270,64 @@
       if (i !== cur) setCurrent(i);
     });
   }, { passive: true });
+  /* Stop cards on phones: a small swipe springs back to the same card.
+     Moving on takes a real drag (a quarter of the screen) or a quick flick. */
+  const cardDrag = (() => {
+    let g = null;
+    const centerTop = (page, el) => {
+      const r = el.getBoundingClientRect(), pr = page.getBoundingClientRect();
+      return page.scrollTop + r.top - pr.top - (page.clientHeight - r.height) / 2;
+    };
+    const settle = (page, top) => {
+      const max = page.scrollHeight - page.clientHeight;
+      page.style.scrollSnapType = 'none';
+      page.scrollTo({ top: Math.max(0, Math.min(max, top)), behavior: calm ? 'auto' : 'smooth' });
+      clearTimeout(page._snapBack);
+      page._snapBack = setTimeout(() => { page.style.scrollSnapType = ''; }, 650);
+    };
+    pager.addEventListener('touchstart', e => {
+      g = null;
+      if (wide.matches || e.touches.length > 1) return;
+      const page = e.target.closest('.page');
+      if (!page || e.target.closest('a, button, input, .map')) return;
+      const cards = [...page.querySelectorAll('.card')];
+      // only take over when a card is sitting in its snapped spot
+      const card = cards.find(c => Math.abs(centerTop(page, c) - page.scrollTop) < 24);
+      if (!card) return;
+      const t = e.touches[0];
+      g = { page, cards, card, x: t.clientX, y: t.clientY, top: page.scrollTop, t0: e.timeStamp, mode: '' };
+    }, { passive: true });
+    pager.addEventListener('touchmove', e => {
+      if (!g) return;
+      const t = e.touches[0], dx = t.clientX - g.x, dy = t.clientY - g.y;
+      if (!g.mode) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        g.mode = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        if (g.mode === 'y') g.page.style.scrollSnapType = 'none';
+      }
+      if (g.mode !== 'y') return;
+      e.preventDefault();
+      g.dy = dy; g.last = e.timeStamp;
+      g.page.scrollTop = g.top - dy;
+    }, { passive: false });
+    const end = e => {
+      if (!g || g.mode !== 'y') { g = null; return; }
+      const { page, cards, card } = g, dy = g.dy || 0;
+      const v = Math.abs(dy) / Math.max(1, (g.last || e.timeStamp) - g.t0);
+      const go = Math.abs(dy) > page.clientHeight * 0.25 || (Math.abs(dy) > 70 && v > 0.6);
+      const i = cards.indexOf(card), dir = dy < 0 ? 1 : -1;
+      let top = centerTop(page, card);
+      if (go) {
+        const next = cards[i + dir];
+        top = next ? centerTop(page, next) : top + dir * page.clientHeight;
+      }
+      g = null;
+      settle(page, top);
+    };
+    pager.addEventListener('touchend', end);
+    pager.addEventListener('touchcancel', end);
+  })();
+
   const sizeCards = () => pager.style.setProperty('--ph', pager.clientHeight + 'px');
   addEventListener('resize', () => { sizeCards(); goTo(cur, false); });
 
