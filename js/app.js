@@ -119,6 +119,7 @@
   function page(p, i) {
     const next = T.plans[i + 1];
     return `<section class="page" id="idea-${p.id}" style="--c:${p.color}" aria-labelledby="h-${p.id}">
+      <div class="lead">
       <div class="hero">
         <div class="hero-art">${art(p.id)}</div>
         <p class="hero-k">Idea ${i + 1} of ${N}</p>
@@ -133,8 +134,11 @@
         <ol class="glance" data-glance="${p.id}"></ol>
         ${p.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
         <h3>Stop by stop</h3>
-        <p class="sub2">Keep scrolling to walk through the day.</p>
-        <div class="cards" data-cards="${p.id}"></div>
+        <p class="sub2">Keep scrolling. Each swipe moves to the next stop.</p>
+      </div>
+      </div>
+      <div class="cards" data-cards="${p.id}"></div>
+      <div class="body tail">
         <h3>Where we’d go</h3>
         <div class="map" data-map="${p.id}"></div>
         <button type="button" class="more" data-go="${i + 1}">${next ? `Next idea: ${esc(next.name)}` : 'See the wrap-up'} <span aria-hidden="true">→</span></button>
@@ -236,12 +240,13 @@
       if (i !== cur) setCurrent(i);
     });
   }, { passive: true });
-  addEventListener('resize', () => goTo(cur, false));
+  const sizeCards = () => pager.style.setProperty('--ph', pager.clientHeight + 'px');
+  addEventListener('resize', () => { sizeCards(); goTo(cur, false); });
 
   function openApp(i) {
     $('#intro').classList.add('gone');
     $('#app').hidden = false;
-    requestAnimationFrame(() => { goTo(i, false); $('#app').classList.add('on'); });
+    requestAnimationFrame(() => { sizeCards(); goTo(i, false); $('#app').classList.add('on'); });
   }
   function showIntro() {
     $('#app').classList.remove('on');

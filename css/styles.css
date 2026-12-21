@@ -222,7 +222,13 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 
 /* ---------- itinerary: numbered overview + stop-by-stop cards ---------- */
 
-.page { scroll-snap-type: y proximity; }
+/* One stop per swipe: the page snaps hard between stop cards. The lead-in
+   (hero, choices, overview) and the tail (map) are single tall snap areas,
+   so they scroll freely; only the cards click into place. */
+.page { scroll-snap-type: y mandatory; }
+.lead { scroll-snap-align: start; }
+.tail { scroll-snap-align: end; padding-top: 8px; }
+.tail h3 { margin-top: 18px; }
 .num {
   display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%;
   background: var(--c); color: #fff; font: 900 17px var(--head); font-stretch: 110%;
@@ -252,10 +258,10 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 @keyframes flashbg { 0% { background: color-mix(in srgb, var(--sun) 70%, #fff); } 100% { background: transparent; } }
 
 .sub2 { color: var(--mute); font-size: 15px; margin: -8px 0 6px; }
-.cards { display: grid; gap: 18px; padding-bottom: 8px; }
+.cards { display: grid; gap: 0; padding: 0 var(--pad); }
 .card {
-  scroll-snap-align: center;
-  min-height: min(560px, calc(100dvh - 210px));
+  scroll-snap-align: center; scroll-snap-stop: always;
+  height: calc(var(--ph, 80vh) - 28px); margin: 14px 0; overflow: hidden;
   display: flex; flex-direction: column; gap: 6px;
   background: #fff; border-radius: 26px; padding: 20px;
   border: 2px solid color-mix(in srgb, var(--c) 14%, #fff);
@@ -272,8 +278,8 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .card h4 { font-size: clamp(24px, 7vw, 32px); line-height: 1.08; font-weight: 900; font-stretch: 112%; margin-top: 8px; }
 .card-time { font-weight: 700; font-size: 14.5px; color: var(--c); }
 .card-text { color: var(--mute); font-size: 16.5px; }
-.card .snap { margin-top: auto; aspect-ratio: 4 / 3; transform: scale(.94); transition: transform .6s cubic-bezier(.2, .9, .3, 1.1); }
+.card .snap { margin-top: 10px; flex: 1 1 auto; min-height: 120px; aspect-ratio: auto; transform: scale(.94); transition: transform .6s cubic-bezier(.2, .9, .3, 1.1); }
 .card.on .snap { transform: none; }
-.card .snap.empty { aspect-ratio: 4 / 3; }
+.card .snap.empty { aspect-ratio: auto; }
 .card.fresh { animation: flashcard 1.2s ease; }
 @keyframes flashcard { 0% { box-shadow: 0 0 0 6px var(--sun); } 100% { box-shadow: 0 14px 30px -20px rgba(0, 0, 0, .35); } }
