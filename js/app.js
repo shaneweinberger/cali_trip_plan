@@ -96,7 +96,7 @@
         <h4>${esc(s.what)}</h4>
         <p class="card-time">${around(s)}</p>
         ${s.extra ? `<p class="card-extra">${esc(s.extra)}</p>` : ''}
-        ${s.link ? `<a class="card-link" href="${esc(s.link)}" target="_blank" rel="noopener">See the trail on AllTrails ↗</a>` : ''}
+        ${s.link ? `<a class="card-link" href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.linkText || 'More info')} ↗</a>` : ''}
         ${s.text ? `<p class="card-text">${esc(s.text)}</p>` : ''}
         ${photo(s)}
       </article>`).join('');
@@ -130,7 +130,7 @@
         <h2 id="h-${p.id}">${esc(p.name)}</h2>
         <p class="pitch">${esc(p.pitch)}</p>
         <div class="facts" data-facts="${p.id}">${facts(p)}</div>
-        <div class="tags">${[p.vibe, ...(p.tags || [])].map(t => `<span>${esc(t)}</span>`).join('')}</div>
+        <div class="tags">${[p.vibe, ...(p.tags || [])].filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div>
       </div>
       <div class="body">
         ${p.options.length ? `<div class="make"><h3>Make it yours</h3><p class="sub">Pick what sounds good and the plan below updates.</p>${p.options.map(o => control(p, o)).join('')}</div>` : ''}
@@ -155,11 +155,10 @@
     return `<section class="page outro" id="idea-wrap" aria-labelledby="h-wrap">
       <div class="outro-in">
         <p class="hero-k">That’s the lineup</p>
-        <h2 id="h-wrap">Five ideas. Pick your favorites.</h2>
-        <p class="pitch">None of this is set in stone. Text us which ones sound good and we’ll make it happen.</p>
+        <h2 id="h-wrap">Let me know your thoughts. Can’t wait.</h2>
         <ol class="recap">${T.plans.map((p, i) => `<li style="--c:${p.color}"><button type="button" data-go="${i}">
-          <span class="recap-art">${art(p.id)}</span><span><b>${esc(p.name)}</b><small>${esc(p.vibe)}</small></span><span aria-hidden="true">→</span></button></li>`).join('')}</ol>
-        <h3>Bonus: easy afternoons</h3>
+          <span class="recap-art">${art(p.id)}</span><span><b>${esc(p.name)}</b></span><span aria-hidden="true">→</span></button></li>`).join('')}</ol>
+        <h3>Additional quick places to hit</h3>
         <div class="treats">${T.treats.map(t => `<div><b>${esc(t.name)}</b><p>${esc(t.text)}</p></div>`).join('')}</div>
         <button type="button" class="more dark" data-go="0">Start again from idea 1 <span aria-hidden="true">↺</span></button>
         <p class="small">Times are rough and will move on the day. Sunset’s around 5.</p>
