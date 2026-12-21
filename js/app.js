@@ -94,11 +94,10 @@
     const list = acts(p);
     return list.map((s, k) => `
       <article class="card${s.key ? ' key' : ''}${photo(s) ? '' : ' nophoto'}${isNew(s)}" id="${p.id}-${k}">
-        <div class="card-top"><b class="num">${k + 1}</b><span>Stop ${k + 1} of ${list.length}</span>${s.key ? '<em>Highlight</em>' : ''}</div>
+        <div class="card-top"><b class="num" ${s.key ? 'title="Highlight"' : ''}>${k + 1}</b><span class="card-time">${around(s)}</span>${s.link
+          ? `<a class="card-link" href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.linkText || 'Website')} ↗</a>` : ''}</div>
         <h4>${esc(s.what)}</h4>
-        <p class="card-time">${around(s)}</p>
         ${s.extra ? `<p class="card-extra">${esc(s.extra)}</p>` : ''}
-        ${s.link ? `<a class="card-link" href="${esc(s.link)}" target="_blank" rel="noopener">${esc(s.linkText || 'More info')} ↗</a>` : ''}
         ${s.text ? `<p class="card-text">${esc(s.text)}</p>` : ''}
         ${photo(s)}
       </article>`).join('');
