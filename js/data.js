@@ -22,7 +22,7 @@ window.TRIP = {
   // stops not listed here show no photo
   photos: {
     fontanella: 2, vinetrail: 2, landsend: 2, baker: 2, parade: 2,
-    alta: 4, sausalito: 1, 'sausalito-dinner': 1, tv: 3
+    alta: 4, 'sausalito-dinner': 2, tv: 3
   },
 
   places: {
