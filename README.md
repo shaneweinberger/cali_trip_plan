@@ -18,7 +18,7 @@ Everything (times, places, notes, choices, photos) lives in `js/data.js`. Illust
 
 ## Add your photos
 
-Photos live in `images/` as `<stop>-1.jpg`, `<stop>-2.jpg`, … and the count for each stop is set in `photos` at the top of `js/data.js`. A stop with more than one photo becomes a swipeable gallery; a stop with none simply shows no photo. Stop names: `fontanella`, `sf_stop`, `calistoga`, `vinetrail`, `landsend`, `ggp`, `fillmore`, `teagarden`, `baker`, `parade`, `dalida`, `chestnut`, `marina-dinner`, `marinabar`, `sf-lunch`, `alta`, `sausalito`, `sausalito-dinner`, `tv`, `millvalley`. Keep each under ~500 KB so it loads fast on phones.
+Photos live in `images/` as `<stop>-1.jpg`, `<stop>-2.jpg`, … and the count for each stop is set in `photos` at the top of `js/data.js`. A stop with more than one photo becomes a swipeable gallery; a stop with none simply shows no photo. Stop names: `fontanella`, `sf_stop`, `calistoga`, `vinetrail`, `landsend`, `ggp`, `fillmore`, `baker`, `parade`, `dalida`, `chestnut`, `marina-dinner`, `marinabar`, `sf-lunch`, `alta`, `sausalito`, `sausalito-dinner`, `tv`, `millvalley`. Keep each under ~500 KB so it loads fast on phones.
 
 ## Deploy on Vercel
 
