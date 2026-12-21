@@ -18,7 +18,7 @@ Everything (times, places, notes, choices, photos) lives in `js/data.js`. Illust
 
 ## Add your photos
 
-Every stop with a place gets a photo slot. Drop a JPEG at `images/<place>.jpg` and it shows up; until then a "photo coming soon" placeholder shows. Names: `fontanella`, `sf_stop`, `calistoga`, `vinetrail`, `landsend`, `ggp`, `fillmore`, `teagarden`, `deyoung`, `baker`, `parade`, `dalida`, `chestnut`, `marinabar`, `tv`, `blacksand`, `millvalley`, `hayes`, `mission`, `alta`, `sausalito` (e.g. `images/baker.jpg`). Keep each under ~500 KB so it loads fast on phones.
+Every numbered stop gets a photo slot on its stop-by-stop card. Drop a JPEG at `images/<place>.jpg` and it shows up; until then a "photo coming soon" placeholder shows. Names: `fontanella`, `sf_stop`, `calistoga`, `vinetrail`, `landsend`, `ggp`, `fillmore`, `teagarden`, `deyoung`, `baker`, `parade`, `dalida`, `chestnut`, `marinabar`, `tv`, `blacksand`, `millvalley`, `hayes`, `mission`, `alta`, `sausalito`, `sausalito-dinner`, `marina-dinner` (e.g. `images/baker.jpg`). Keep each under ~500 KB so it loads fast on phones.
 
 ## Deploy on Vercel
 

@@ -61,24 +61,59 @@
       </div></div>`;
   }
 
-  const photo = s => `<figure class="snap"><img src="images/${s.place}.jpg" alt="${esc(P[s.place].name)}" loading="lazy" onerror="this.parentNode.classList.add('empty');this.remove()">
+  const photo = s => {
+    const key = s.photo || s.place;
+    return `<figure class="snap"><img src="images/${key}.jpg" alt="${esc(s.what)}" loading="lazy" onerror="this.parentNode.classList.add('empty');this.remove()">
     <span class="snap-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6 L10.5 3.5 H13.5 L15 6"/></svg>Our photo coming soon</span></figure>`;
+  };
+  const around = s => `${s.approx ? 'Around' : 'Suggested:'} ${fmt(s.t)}`;
+  const acts = p => steps(p).filter(s => !s.leg);
 
+  // remember what was on screen so changed stops can flash
   const seen = {};
-  function planList(p, fresh) {
-    const before = seen[p.id] || new Set(), now = new Set(), pics = new Set();
-    const html = steps(p).map(s => {
-      const pic = s.place && !pics.has(s.place) && pics.add(s.place);
-      const id = s.what + '@' + s.t;
-      now.add(id);
-      const isNew = fresh && !before.has(id);
-      return `<li class="${s.key ? 'key' : ''}${isNew ? ' fresh' : ''}">
-        <span class="when">${when(s)}</span>
-        <div class="stop"><h4>${esc(s.what)}${s.key ? '<em>Highlight</em>' : ''}</h4>${s.text ? `<p>${esc(s.text)}</p>` : ''}${pic ? photo(s) : ''}</div>
-      </li>`;
-    }).join('');
+  function diff(p, fresh) {
+    const before = seen[p.id] || new Set();
+    const now = new Set(steps(p).map(s => s.what + '@' + s.t));
     seen[p.id] = now;
-    return html;
+    return s => fresh && !before.has(s.what + '@' + s.t) ? ' fresh' : '';
+  }
+
+  function glance(p, isNew) {
+    let n = 0;
+    return steps(p).map(s => s.leg
+      ? `<li class="leg${isNew(s)}"><i></i><span>${when(s)} · ${esc(s.what)}</span></li>`
+      : `<li class="${s.key ? 'key' : ''}${isNew(s)}"><button type="button" data-to="${p.id}-${n}">
+          <b class="num">${++n}</b><span><strong>${esc(s.what)}</strong><small>${around(s)}</small></span><span class="arrow" aria-hidden="true">↓</span></button></li>`).join('');
+  }
+
+  function cards(p, isNew) {
+    const list = acts(p);
+    return list.map((s, k) => `
+      <article class="card${s.key ? ' key' : ''}${isNew(s)}" id="${p.id}-${k}">
+        <div class="card-top"><b class="num">${k + 1}</b><span>Stop ${k + 1} of ${list.length}</span>${s.key ? '<em>Highlight</em>' : ''}</div>
+        <h4>${esc(s.what)}</h4>
+        <p class="card-time">${around(s)}</p>
+        ${s.text ? `<p class="card-text">${esc(s.text)}</p>` : ''}
+        ${photo(s)}
+      </article>`).join('');
+  }
+
+  function renderPlan(p, fresh) {
+    const isNew = diff(p, fresh);
+    $(`[data-glance="${p.id}"]`).innerHTML = glance(p, isNew);
+    $(`[data-cards="${p.id}"]`).innerHTML = cards(p, isNew);
+    watchCards(p);
+  }
+
+  // the stop nearest the middle of the screen gets the spotlight
+  const watchers = {};
+  function watchCards(p) {
+    const root = $(`#idea-${p.id}`);
+    if (!('IntersectionObserver' in window)) { $$('.card', root).forEach(c => c.classList.add('on')); return; }
+    if (watchers[p.id]) watchers[p.id].disconnect();
+    const io = watchers[p.id] = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('on', e.isIntersecting)),
+      { root, rootMargin: '-35% 0px -35% 0px' });
+    $$('.card', root).forEach(c => io.observe(c));
   }
 
   function page(p, i) {
@@ -93,10 +128,13 @@
       </div>
       <div class="body">
         ${p.options.length ? `<div class="make"><h3>Make it yours</h3><p class="sub">Pick what sounds good and the plan below updates.</p>${p.options.map(o => control(p, o)).join('')}</div>` : ''}
-        <h3>How the day could go</h3>
+        <h3>The day at a glance</h3>
         <p class="rough">Times are rough suggestions, not a schedule. We’ll go with the flow on the day.</p>
-        <ol class="plan" data-plan="${p.id}">${planList(p)}</ol>
+        <ol class="glance" data-glance="${p.id}"></ol>
         ${p.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
+        <h3>Stop by stop</h3>
+        <p class="sub2">Keep scrolling to walk through the day.</p>
+        <div class="cards" data-cards="${p.id}"></div>
         <h3>Where we’d go</h3>
         <div class="map" data-map="${p.id}"></div>
         <button type="button" class="more" data-go="${i + 1}">${next ? `Next idea: ${esc(next.name)}` : 'See the wrap-up'} <span aria-hidden="true">→</span></button>
@@ -123,6 +161,7 @@
   const pager = $('#pager');
   pager.innerHTML = T.plans.map(page).join('') + outro();
   const pages = $$('.page', pager);
+  T.plans.forEach(p => renderPlan(p));
 
   $('#prog').innerHTML = T.plans.map((p, i) =>
     `<button type="button" role="tab" data-go="${i}" style="--c:${p.color}" aria-label="Idea ${i + 1}: ${esc(p.name)}"><i></i></button>`).join('');
@@ -144,13 +183,13 @@
     }
     m.layer.clearLayers();
     const done = new Set(), pts = [];
-    steps(p).forEach(s => {
+    acts(p).forEach((s, k) => {
       if (!s.place || done.has(s.place)) return;
-      done.add(s.place); pts.push({ ...P[s.place], s });
+      done.add(s.place); pts.push({ ...P[s.place], s, n: k + 1 });
     });
     L.polyline(pts.map(x => x.ll), { color: p.color, weight: 4, opacity: .75, dashArray: '1 9', lineCap: 'round' }).addTo(m.layer);
-    pts.forEach((x, k) => L.marker(x.ll, {
-      icon: L.divIcon({ className: 'pin', html: `<span style="--c:${p.color}">${k + 1}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] }),
+    pts.forEach(x => L.marker(x.ll, {
+      icon: L.divIcon({ className: 'pin', html: `<span style="--c:${p.color}">${x.n}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] }),
       title: x.name,
     }).bindPopup(`<b>${esc(x.name)}</b>${when(x.s)} · ${esc(x.s.what)}`, { closeButton: false }).addTo(m.layer));
     m.map.invalidateSize();
@@ -216,7 +255,8 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if ('start' in b.dataset) openApp(0);
+    if (b.dataset.to) { const c = document.getElementById(b.dataset.to); c && c.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }); }
+    else if ('start' in b.dataset) openApp(0);
     else if (b.dataset.jump) openApp(+b.dataset.jump);
     else if ('intro' in b.dataset) showIntro();
     else if (b.dataset.go) {
@@ -234,7 +274,7 @@
       opts[p.id][o.key] = v; save();
       if (o.toggle) { b.setAttribute('aria-checked', v); $('span', b).textContent = v ? 'Yes' : 'Skip'; }
       else $$(`[data-p="${p.id}"][data-k="${o.key}"]`).forEach(x => x.setAttribute('aria-checked', x.dataset.v === v));
-      $(`[data-plan="${p.id}"]`).innerHTML = planList(p, true);
+      renderPlan(p, true);
       $(`[data-facts="${p.id}"]`).innerHTML = facts(p);
       drawMap(p);
     }

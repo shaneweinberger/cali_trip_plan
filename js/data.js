@@ -7,9 +7,12 @@
  * `place` puts the stop on the little map (see PLACES).
  * `approx: true` shows the time with a "~".
  *
- * Photos: every stop with a `place` gets a photo slot. Drop a picture at
- * images/<place>.jpg (e.g. images/fontanella.jpg, images/baker.jpg) and it
- * appears; until then a "photo coming soon" placeholder shows.
+ * `leg: true` marks getting-there moments (leave, drive, home). They show as
+ * small lines in the overview; every other stop is a numbered activity.
+ *
+ * Photos: each numbered activity shows images/<photo or place>.jpg
+ * (e.g. images/fontanella.jpg, images/baker.jpg). Until the file exists a
+ * "photo coming soon" placeholder shows.
  */
 
 window.TRIP = {
@@ -55,8 +58,8 @@ window.TRIP = {
         ] },
       ],
       schedule: [
-        { t: 8.5,  what: 'Breakfast in Mountain View', text: 'Fuel up first. It’s a long, good day.' },
-        { t: 9.5,  what: 'Hit the road north', text: 'About two hours up to Napa.' },
+        { leg: true, t: 8.5,  what: 'Breakfast in Mountain View', text: 'Fuel up first. It’s a long, good day.' },
+        { leg: true, t: 9.5,  what: 'Hit the road north', text: 'About two hours up to Napa.' },
         { t: 11.5, when: { route: 'winery' }, place: 'fontanella', what: 'Tasting at Fontanella',
           text: 'A small family winery up in the Mount Veeder hills. We went and loved it: relaxed, personal, really reasonable, and so pretty. Bring a camera.' },
         { t: 11, approx: true, when: { route: 'sf' }, place: 'sf_stop', what: 'Pit stop in San Francisco',
@@ -65,8 +68,8 @@ window.TRIP = {
           text: 'A little hot-springs town at the top of the valley. Grab lunch on the main street and stretch your legs.' },
         { t: 14.5, key: true, place: 'vinetrail', what: 'Bike through the vineyards',
           text: 'Rent bikes from the shop in town and cruise the trail out through the vines, with vineyards on both sides and mountains behind. This is the part you’ll remember.' },
-        { t: 16.5, what: 'Bikes back as the light goes', text: 'Sunset’s around five, so we return them before dark.' },
-        { t: 19, approx: true, what: 'Home in Mountain View' },
+        { leg: true, t: 16.5, what: 'Bikes back as the light goes', text: 'Sunset’s around five, so we return them before dark.' },
+        { leg: true, t: 19, approx: true, what: 'Home in Mountain View' },
       ],
       notes: ['Go easy on the tasting before getting on the bikes.'],
     },
@@ -85,8 +88,8 @@ window.TRIP = {
           hint: 'Skip it and we sleep in and start later.' },
       ],
       schedule: [
-        { t: 9.25,  approx: true, when: { park: true },  what: 'Leave Mountain View', text: 'About 50 minutes up to the Outer Richmond.' },
-        { t: 11.25, approx: true, when: { park: false }, what: 'Leave Mountain View', text: 'A slow morning, then about 50 minutes up to the Outer Richmond.' },
+        { leg: true, t: 9.25,  approx: true, when: { park: true },  what: 'Leave Mountain View', text: 'About 50 minutes up to the Outer Richmond.' },
+        { leg: true, t: 11.25, approx: true, when: { park: false }, what: 'Leave Mountain View', text: 'A slow morning, then about 50 minutes up to the Outer Richmond.' },
         { t: 10, when: { park: true },  key: true, place: 'landsend', what: 'Hike Lands End',
           text: 'The coastal trail hugs the cliffs past the ruins of the old Sutro Baths, with big views of the bridge and the ocean the whole way.' },
         { t: 12, when: { park: false }, key: true, place: 'landsend', what: 'Hike Lands End',
@@ -101,7 +104,7 @@ window.TRIP = {
           text: 'The observation floor at the top of the museum is free, with a view over the whole park and city.' },
         { t: 16.5, key: true, place: 'baker', what: 'Sunset at Baker Beach',
           text: 'About 15 minutes from the park. The Golden Gate Bridge on one side, the sun dropping into the Pacific on the other.' },
-        { t: 18.25, approx: true, what: 'Home in Mountain View' },
+        { leg: true, t: 18.25, approx: true, what: 'Home in Mountain View' },
       ],
       notes: ['We’re saving the Presidio for idea 3, so it gets its own afternoon.'],
     },
@@ -119,19 +122,19 @@ window.TRIP = {
         { key: 'drinks', label: 'Drinks after dinner', toggle: true, default: false },
       ],
       schedule: [
-        { t: 12.75, approx: true, what: 'Leave Mountain View', text: 'About 50 minutes up to the Presidio.' },
+        { leg: true, t: 12.75, approx: true, what: 'Leave Mountain View', text: 'About 50 minutes up to the Presidio.' },
         { t: 13.5, key: true, place: 'parade', what: 'The big Presidio loop',
           text: 'Start and finish at the Main Parade Ground and loop out through the trees to lookouts over the bay and the bridge.' },
-        { t: 16.5, what: 'Back at the green before dark' },
+        { leg: true, t: 16.5, what: 'Back at the green before dark' },
         { t: 16.75, approx: true, place: 'chestnut', what: 'Wander Chestnut or Union', text: 'Browse the shops and cafés while the lights come on.' },
         { t: 18, when: { dinner: 'dalida' }, place: 'dalida', what: 'Dinner at Dalida',
           text: 'Eastern Mediterranean right in the Presidio, close to where we parked.' },
-        { t: 18, when: { dinner: 'marina' }, place: 'chestnut', what: 'Dinner on Chestnut or Union',
+        { t: 18, when: { dinner: 'marina' }, place: 'chestnut', photo: 'marina-dinner', what: 'Dinner on Chestnut or Union',
           text: 'Two streets full of good restaurants. We’ll pick one on the night.' },
         { t: 20, approx: true, when: { drinks: true }, place: 'marinabar', what: 'Drinks in the Marina',
           text: 'Geelou, Left Door Bar, or Balboa Cafe for its espresso martinis.' },
-        { t: 20.5, approx: true, when: { drinks: false }, what: 'Home in Mountain View' },
-        { t: 22.5, approx: true, when: { drinks: true },  what: 'Home in Mountain View' },
+        { leg: true, t: 20.5, approx: true, when: { drinks: false }, what: 'Home in Mountain View' },
+        { leg: true, t: 22.5, approx: true, when: { drinks: true },  what: 'Home in Mountain View' },
       ],
       notes: [],
     },
@@ -145,14 +148,14 @@ window.TRIP = {
         { key: 'mill', label: 'Food in Mill Valley after', toggle: true, default: true },
       ],
       schedule: [
-        { t: 8.75, approx: true, what: 'Leave Mountain View', text: 'About an hour and a quarter, over the Golden Gate Bridge.' },
+        { leg: true, t: 8.75, approx: true, what: 'Leave Mountain View', text: 'About an hour and a quarter, over the Golden Gate Bridge.' },
         { t: 10, key: true, place: 'tv', what: 'Hike Tennessee Valley',
           text: 'Route still to be decided. One we’ve done: start at the Marin end of the bridge, climb the hill by the highway, cut into Tennessee Valley for a loop, and finish at Black Sand Beach.' },
         { t: 13, approx: true, place: 'blacksand', what: 'Black Sand Beach', text: 'If the route allows. A tucked-away beach under the cliffs. Worth it.' },
-        { t: 16, approx: true, what: 'Back at the car before dark' },
+        { leg: true, t: 16, approx: true, what: 'Back at the car before dark' },
         { t: 16.5, approx: true, when: { mill: true }, place: 'millvalley', what: 'Refuel in Mill Valley', text: 'A cute little town at the foot of Mount Tam. Hungry hikers welcome.' },
-        { t: 17.5, approx: true, when: { mill: false }, what: 'Home in Mountain View' },
-        { t: 19, approx: true, when: { mill: true },  what: 'Home in Mountain View' },
+        { leg: true, t: 17.5, approx: true, when: { mill: false }, what: 'Home in Mountain View' },
+        { leg: true, t: 19, approx: true, when: { mill: true },  what: 'Home in Mountain View' },
       ],
       notes: [],
     },
@@ -169,15 +172,15 @@ window.TRIP = {
         ] },
       ],
       schedule: [
-        { t: 10.75, approx: true, what: 'Leave Mountain View', text: 'No alarm needed.' },
+        { leg: true, t: 10.75, approx: true, what: 'Leave Mountain View', text: 'No alarm needed.' },
         { t: 11.5, when: { lunch: 'hayes' }, place: 'hayes', what: 'Lunch in Hayes Valley', text: 'Cute shops and lots of good lunch spots around Patricia’s Green.' },
         { t: 11.5, when: { lunch: 'mission' }, place: 'mission', what: 'Lunch in the Mission', text: 'Taquerias, murals, and Dolores Park right there if it’s sunny.' },
-        { t: 13, approx: true, what: 'Over the Golden Gate Bridge' },
+        { leg: true, t: 13, approx: true, what: 'Over the Golden Gate Bridge' },
         { t: 13.5, key: true, place: 'alta', what: 'Walk the Alta Trail',
           text: 'A wide, mellow path along the ridge above Sausalito, looking out over the bay and back to the city.' },
         { t: 15.5, approx: true, place: 'sausalito', what: 'Wander Sausalito', text: 'The waterfront, the little shops, and an ice cream if we want one.' },
-        { t: 18, place: 'sausalito', what: 'Dinner by the water', text: 'Maybe Bar Bocce: pizza, a fire pit and a bocce court right on the beach.' },
-        { t: 20.25, approx: true, what: 'Home in Mountain View' },
+        { t: 18, place: 'sausalito', photo: 'sausalito-dinner', what: 'Dinner by the water', text: 'Maybe Bar Bocce: pizza, a fire pit and a bocce court right on the beach.' },
+        { leg: true, t: 20.25, approx: true, what: 'Home in Mountain View' },
       ],
       notes: [],
     },
