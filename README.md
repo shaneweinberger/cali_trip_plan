@@ -1,6 +1,6 @@
 # Bay Area, winter break
 
-A static trip-plan site: five day plans around the Bay, an interactive map, daylight timelines, and a "My days" picker you can share with the group.
+Five day trips around the Bay for the family. The home page shows a card per trip; tap one to open it as a slide with the itinerary, times, choices and a little map, then flip to the next (buttons, arrow keys or swipe). Each trip has its own link, e.g. `/#c`.
 
 Plain HTML, CSS and JavaScript. No build step.
 
@@ -14,11 +14,11 @@ Then open http://localhost:8000.
 
 ## Edit the plans
 
-Everything (times, places, notes, choices) lives in `js/data.js`.
+Everything (times, places, notes, choices, photos) lives in `js/data.js`. Illustrations are in `js/art.js`.
 
 ## Add the Fontanella photo
 
-Drop a photo at `images/fontanella.jpg`. Until then the page shows a placeholder.
+Drop a photo at `images/fontanella.jpg` and it shows up on the Napa slide. To add photos to other trips, add a `photos: [{ src, caption }]` list to that trip in `js/data.js`. Missing photos are simply hidden.
 
 ## Deploy on Vercel
 

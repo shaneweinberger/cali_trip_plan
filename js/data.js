@@ -44,7 +44,7 @@ window.TRIP = {
       name: 'Napa day',
       region: 'Napa Valley',
       pace: 'Long day',
-      color: '#7b2d43',
+      color: '#a23b72', tint: '#fbe9f2',
       line: 'A tasting at the winery Shane and Emma loved, lunch in Calistoga, then bikes through the vines.',
       options: [
         { key: 'route', label: 'Morning stop', choices: [
@@ -65,14 +65,14 @@ window.TRIP = {
       notes: [
         { kind: 'tip', text: 'Go easy on the tasting before getting on the bikes.' },
       ],
-      photo: { src: 'images/fontanella.jpg', caption: 'Shane & Emma at Fontanella', when: { route: 'winery' } },
+      photos: [{ src: 'images/fontanella.jpg', caption: 'Shane & Emma at Fontanella' }],
     },
     {
       id: 'b',
       name: 'Lands End',
       region: 'San Francisco, west side',
       pace: 'Active',
-      color: '#1f5f74',
+      color: '#1f86a0', tint: '#e2f3f7',
       line: 'The coastal trail in the morning, lunch in the city, and the sun going down at Baker Beach.',
       options: [
         { key: 'lunch', label: 'Lunch', choices: [
@@ -90,7 +90,7 @@ window.TRIP = {
         { t: 16.5, what: 'Baker Beach for sunset', note: 'About 15 minutes from the park.', place: 'baker', key: true },
       ],
       notes: [
-        { kind: 'tip', text: 'Save the Presidio for Plan C; it gets its own afternoon.' },
+        { kind: 'tip', text: 'Save the Presidio for trip C; it gets its own afternoon.' },
       ],
     },
     {
@@ -98,7 +98,7 @@ window.TRIP = {
       name: 'Presidio & the Marina',
       region: 'San Francisco, north side',
       pace: 'Easy afternoon',
-      color: '#3f6b3a',
+      color: '#3d8f4f', tint: '#e6f4e7',
       line: 'A big loop through the Presidio, a wander down Chestnut or Union, then dinner and maybe a drink.',
       options: [
         { key: 'dinner', label: 'Dinner', choices: [
@@ -124,7 +124,7 @@ window.TRIP = {
       name: 'Tennessee Valley',
       region: 'Marin Headlands',
       pace: 'Active',
-      color: '#a9661c',
+      color: '#e0862a', tint: '#fdf0df',
       line: 'Any hike out of Tennessee Valley. The route is still open; a meal in Mill Valley after if people are up for it.',
       options: [
         { key: 'mill', label: 'Meal in Mill Valley', toggle: true, default: true },
@@ -144,7 +144,7 @@ window.TRIP = {
       name: 'The relaxed one',
       region: 'SF, Alta Trail & Sausalito',
       pace: 'Relaxed',
-      color: '#5e4a8b',
+      color: '#e2573d', tint: '#fdeae4',
       line: 'Lunch somewhere local in the city, an easy walk on the Alta Trail, then Sausalito until dinner.',
       options: [
         { key: 'lunch', label: 'Lunch', choices: [
@@ -165,7 +165,7 @@ window.TRIP = {
   ],
 
   treats: [
-    { name: 'Fillmore & Pacific Heights', text: 'Shops and caf\u00e9s along Fillmore, then up into the big houses of Pacific Heights.', places: ['fillmore'] },
-    { name: 'Union & Chestnut', text: 'The Marina\u2019s two main streets. Easy to fold into Plan C before dinner.', places: ['chestnut'] },
+    { name: 'Fillmore & Pacific Heights', art: 'shops', text: 'Shops and caf\u00e9s along Fillmore, then up into the big houses of Pacific Heights.', places: ['fillmore'] },
+    { name: 'Union & Chestnut', art: 'marina', text: 'The Marina\u2019s two main streets. Easy to fold into trip C before dinner.', places: ['chestnut'] },
   ],
 };

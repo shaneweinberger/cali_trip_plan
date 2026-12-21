@@ -1,366 +1,270 @@
 (() => {
   'use strict';
 
-  const T = window.TRIP;
-  const P = T.places;
+  const T = window.TRIP, P = T.places, ART = window.ART;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  const DAY_START = 7, DAY_END = 21;
-  const pct = t => ((t - DAY_START) / (DAY_END - DAY_START)) * 100;
-
-  function fmt(t, short) {
+  function fmt(t) {
     let h = Math.floor(t), m = Math.round((t - h) * 60);
-    const ap = h >= 12 ? 'PM' : 'AM';
+    const ap = h >= 12 ? 'pm' : 'am';
     h = h % 12 || 12;
-    const mm = m ? ':' + String(m).padStart(2, '0') : (short ? '' : ':00');
-    return `${h}${mm}${short ? '' : ' '}${short ? ap[0].toLowerCase() : ap}`;
+    return `${h}${m ? ':' + String(m).padStart(2, '0') : ''}${ap}`;
   }
 
-  /* ---------- state ---------- */
+  /* ---------- choices ---------- */
 
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem('bayplan:' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
-    set(k, v) { try { localStorage.setItem('bayplan:' + k, JSON.stringify(v)); } catch {} },
-  };
-
-  const opts = store.get('opts', {});
+  const opts = {};
+  try { Object.assign(opts, JSON.parse(localStorage.getItem('bay:opts') || '{}')); } catch {}
   T.plans.forEach(p => {
     opts[p.id] = opts[p.id] || {};
-    p.options.forEach(o => {
-      if (!(o.key in opts[p.id])) opts[p.id][o.key] = o.toggle ? !!o.default : o.choices[0].v;
-    });
+    p.options.forEach(o => { if (!(o.key in opts[p.id])) opts[p.id][o.key] = o.toggle ? !!o.default : o.choices[0].v; });
   });
+  const saveOpts = () => { try { localStorage.setItem('bay:opts', JSON.stringify(opts)); } catch {} };
 
-  const urlDays = new URLSearchParams(location.search).get('days');
-  let picks = new Set(urlDays ? urlDays.toLowerCase().split('').filter(id => T.plans.some(p => p.id === id)) : store.get('picks', []));
+  const matches = (i, o) => !i.when || Object.entries(i.when).every(([k, v]) => o[k] === v);
+  const steps = p => p.schedule.filter(i => matches(i, opts[p.id])).sort((a, b) => a.t - b.t);
+  const span = p => { const s = steps(p); return `${fmt(s[0].t)} – ${fmt(s[s.length - 1].t)}`; };
+  const art = key => `<svg viewBox="0 0 400 275" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[key] || ''}</svg>`;
 
-  const matches = (item, o) => !item.when || Object.entries(item.when).every(([k, v]) => o[k] === v);
-  const active = p => p.schedule.filter(i => matches(i, opts[p.id])).sort((a, b) => a.t - b.t);
-  const span = p => { const s = active(p); return [s[0].t, s[s.length - 1].t]; };
+  /* ---------- home ---------- */
 
-  /* ---------- index (hero list) ---------- */
+  function renderHome() {
+    $('#cards').innerHTML = T.plans.map((p, i) => `
+      <button class="card" type="button" data-open="${p.id}" style="--c:${p.color};--tint:${p.tint};--i:${i}">
+        <span class="card-art">${art(p.id)}</span>
+        <span class="card-body">
+          <span class="card-tag"><b>${p.id.toUpperCase()}</b>Day trip</span>
+          <span class="card-title">${esc(p.name)}</span>
+          <span class="card-line">${esc(p.line)}</span>
+          <span class="card-foot"><span class="pill">${span(p)}</span><span class="go" aria-hidden="true">→</span></span>
+        </span>
+      </button>`).join('');
 
-  function renderIndex() {
-    $('#index').innerHTML = T.plans.map(p => {
-      const [a, b] = span(p);
-      return `<li style="--c:${p.color}">
-        <a href="#plan-${p.id}">
-          <span class="ix-letter">${p.id.toUpperCase()}</span>
-          <span class="ix-main"><span class="ix-name">${esc(p.name)}</span><span class="ix-region">${esc(p.region)}</span></span>
-          <span class="ix-time">${fmt(a, 1)}–${fmt(b, 1)}</span>
-          <span class="ix-pick${picks.has(p.id) ? ' on' : ''}" aria-label="${picks.has(p.id) ? 'You’re in' : ''}"></span>
-        </a></li>`;
-    }).join('');
+    $('#treats').innerHTML = T.treats.map(t => `
+      <div class="treat">
+        <span class="treat-art">${art(t.art)}</span>
+        <div><h3>${esc(t.name)}</h3><p>${esc(t.text)}</p></div>
+      </div>`).join('');
   }
 
-  /* ---------- daylight bars ---------- */
+  /* ---------- viewer ---------- */
 
-  function bar(p, big) {
-    const s = active(p), [a, b] = span(p);
-    const ticks = s.map(i => `<span class="tick${i.key ? ' key' : ''}" style="left:${pct(i.t)}%" title="${fmt(i.t)} · ${esc(i.what)}"></span>`).join('');
-    const hours = big ? [8, 10, 12, 14, 16, 18, 20].map(h => `<span class="hr" style="left:${pct(h)}%">${fmt(h, 1)}</span>`).join('') : '';
-    return `<div class="bar${big ? ' big' : ''}" style="--c:${p.color}">
-      <span class="night" style="left:${pct(T.sunset)}%"></span>
-      <span class="span" style="left:${pct(a)}%;width:${pct(b) - pct(a)}%"></span>
-      ${ticks}
-      <span class="sunset" style="left:${pct(T.sunset)}%"><b>Sunset</b></span>
-      ${hours}
-    </div>`;
-  }
+  let cur = -1, map, markers = [], line;
 
-  function renderGlance() {
-    $('#glance').innerHTML = T.plans.map(p => `
-      <a class="glance-row" href="#plan-${p.id}" style="--c:${p.color}">
-        <span class="g-letter">${p.id.toUpperCase()}</span>
-        <span class="g-name">${esc(p.name)}</span>
-        ${bar(p)}
-      </a>`).join('') +
-      `<div class="glance-axis" aria-hidden="true"><span></span><span></span><div>${[8, 10, 12, 14, 16, 18, 20].map(h => `<i style="left:${pct(h)}%">${fmt(h, 1)}</i>`).join('')}</div></div>`;
-  }
-
-  /* ---------- plan sections ---------- */
-
-  function controls(p) {
-    return p.options.map(o => {
-      const cur = opts[p.id][o.key];
-      if (o.toggle) {
-        return `<div class="ctl"><span class="ctl-label">${esc(o.label)}</span>
-          <button type="button" class="switch" role="switch" aria-checked="${cur}" data-plan="${p.id}" data-key="${o.key}">
-            <span class="knob"></span><span class="switch-txt">${cur ? 'Yes' : 'No'}</span></button></div>`;
-      }
-      return `<div class="ctl"><span class="ctl-label" id="lbl-${p.id}-${o.key}">${esc(o.label)}</span>
-        <div class="seg" role="radiogroup" aria-labelledby="lbl-${p.id}-${o.key}">
-          ${o.choices.map(c => `<button type="button" role="radio" aria-checked="${c.v === cur}" data-plan="${p.id}" data-key="${o.key}" data-v="${c.v}">${esc(c.label)}</button>`).join('')}
-        </div></div>`;
-    }).join('');
-  }
-
-  function schedule(p) {
-    return active(p).map(i => `
-      <li class="${i.key ? 'key' : ''}${i.t > T.sunset ? ' after-dark' : ''}">
-        <time>${i.approx ? '<span class="approx">~</span>' : ''}${fmt(i.t)}</time>
-        <div><strong>${esc(i.what)}</strong>${i.note ? `<p>${esc(i.note)}</p>` : ''}</div>
-      </li>`).join('');
-  }
-
-  function notes(p) {
-    return p.notes.map(n => {
-      if (n.kind === 'list') return `<div class="note"><span class="note-k">${esc(n.title)}</span><ul>${n.items.map(x => `<li>${esc(x)}</li>`).join('')}</ul></div>`;
-      if (n.kind === 'idea') return `<div class="note"><span class="note-k">${esc(n.title)}</span><p>${esc(n.text)}</p></div>`;
-      return `<div class="note"><span class="note-k">Good to know</span><p>${esc(n.text)}</p></div>`;
-    }).join('');
-  }
-
-  function photo(p) {
-    if (!p.photo || !matches(p.photo, opts[p.id])) return '';
-    return `<figure class="photo">
-      <div class="photo-frame">
-        <img src="${esc(p.photo.src)}" alt="${esc(p.photo.caption)}" loading="lazy" onerror="this.parentNode.classList.add('empty');this.remove()">
-        <div class="photo-empty"><span>Photo goes here</span><code>${esc(p.photo.src)}</code></div>
-      </div>
-      <figcaption>${esc(p.photo.caption)}</figcaption>
-    </figure>`;
-  }
-
-  function renderPlans() {
-    $('#plans').innerHTML = T.plans.map((p, n) => `
-      <section class="plan" id="plan-${p.id}" style="--c:${p.color}" aria-labelledby="plan-${p.id}-h">
-        <div class="plan-head reveal">
-          <div class="plan-letter" aria-hidden="true">${p.id.toUpperCase()}</div>
-          <div class="plan-title">
-            <p class="eyebrow">Plan ${p.id.toUpperCase()} · ${esc(p.region)}</p>
-            <h2 id="plan-${p.id}-h">${esc(p.name)}</h2>
-            <p class="plan-line">${esc(p.line)}</p>
-            <div class="plan-meta">
-              <span class="chip">${esc(p.pace)}</span>
-              <span class="chip" data-hours="${p.id}"></span>
-              <button type="button" class="join" data-join="${p.id}" aria-pressed="${picks.has(p.id)}"></button>
-              <button type="button" class="linkish" data-show-map="${p.id}">See it on the map →</button>
-            </div>
+  function slideHTML(p, idx) {
+    const list = steps(p);
+    let n = 0;
+    return `
+      <article class="slide" style="--c:${p.color};--tint:${p.tint}">
+        <header class="s-hero">
+          <div class="s-art">${art(p.id)}</div>
+          <div class="s-head">
+            <span class="card-tag"><b>${p.id.toUpperCase()}</b>Day trip ${idx + 1} of ${T.plans.length}</span>
+            <h2 id="slide-title">${esc(p.name)}</h2>
+            <p>${esc(p.line)}</p>
+            <div class="chips"><span class="pill">${span(p)}</span><span class="pill soft">${esc(p.region)}</span><span class="pill soft">${esc(p.pace)}</span></div>
           </div>
-        </div>
-        <div class="plan-bar reveal" data-bar="${p.id}"></div>
-        <div class="plan-body">
-          <ol class="sched reveal" data-sched="${p.id}"></ol>
-          <aside class="plan-side reveal">
-            ${p.options.length ? `<div class="ctls"><span class="side-k">Make it yours</span>${controls(p)}</div>` : ''}
-            ${notes(p)}
-            <div data-photo="${p.id}"></div>
+        </header>
+
+        <div class="s-body">
+          <section class="s-plan" aria-label="Itinerary">
+            ${p.options.length ? `<div class="choices">${p.options.map(o => choice(p, o)).join('')}</div>` : ''}
+            <h3 class="s-k">The plan <span>tap a stop to find it on the map</span></h3>
+            <ol class="steps">
+              ${list.map((s, k) => {
+                const num = s.place && s.place !== T.home ? ++n : 0;
+                return `<li>
+                  <button type="button" class="step${s.key ? ' key' : ''}" data-step="${k}" ${num ? `data-pin="${num - 1}"` : ''}>
+                    <span class="time">${s.approx ? '~' : ''}${fmt(s.t)}</span>
+                    <span class="dot">${num || ''}</span>
+                    <span class="what"><b>${esc(s.what)}</b>${s.key ? '<em>highlight</em>' : ''}${s.note ? `<small>${esc(s.note)}</small>` : ''}</span>
+                  </button></li>`;
+              }).join('')}
+            </ol>
+            ${p.notes.map(note).join('')}
+          </section>
+
+          <aside class="s-side">
+            <div class="map-card">
+              <div class="map-slot"></div>
+              <button type="button" class="map-reset" data-reset>Show the whole day</button>
+            </div>
+            ${(p.photos || []).map(ph => `
+              <figure class="polaroid"><img src="${esc(ph.src)}" alt="${esc(ph.caption)}" loading="lazy" onerror="this.closest('figure').remove()">
+              <figcaption>${esc(ph.caption)}</figcaption></figure>`).join('')}
           </aside>
         </div>
-      </section>`).join('');
-    T.plans.forEach(updatePlan);
+      </article>`;
   }
 
-  function updatePlan(p) {
-    const [a, b] = span(p);
-    $(`[data-hours="${p.id}"]`).textContent = `${fmt(a)} – ${fmt(b)}`;
-    $(`[data-bar="${p.id}"]`).innerHTML = bar(p, true);
-    $(`[data-sched="${p.id}"]`).innerHTML = schedule(p);
-    $(`[data-photo="${p.id}"]`).innerHTML = photo(p);
-    const j = $(`[data-join="${p.id}"]`);
-    j.setAttribute('aria-pressed', picks.has(p.id));
-    j.textContent = picks.has(p.id) ? '✓ I’m in' : 'Count me in';
+  function choice(p, o) {
+    const v = opts[p.id][o.key];
+    if (o.toggle) return `<div class="choice"><span>${esc(o.label)}?</span>
+      <div class="seg"><button type="button" data-key="${o.key}" data-v="true" aria-pressed="${v === true}">Yes</button><button type="button" data-key="${o.key}" data-v="false" aria-pressed="${v === false}">Skip</button></div></div>`;
+    return `<div class="choice"><span>${esc(o.label)}</span>
+      <div class="seg">${o.choices.map(c => `<button type="button" data-key="${o.key}" data-v="${c.v}" aria-pressed="${v === c.v}">${esc(c.label)}</button>`).join('')}</div></div>`;
   }
 
-  /* ---------- treats ---------- */
-
-  function renderTreats() {
-    $('#treat-list').innerHTML = T.treats.map((t, i) => `
-      <article class="treat reveal">
-        <span class="treat-n">0${i + 1}</span>
-        <h3>${esc(t.name)}</h3>
-        <p>${esc(t.text)}</p>
-      </article>`).join('');
+  function note(n) {
+    if (n.kind === 'list') return `<div class="note"><b>${esc(n.title)}</b><p>${n.items.map(esc).join(' · ')}</p></div>`;
+    return `<div class="note"><b>${esc(n.title || 'Good to know')}</b><p>${esc(n.text)}</p></div>`;
   }
 
-  /* ---------- map ---------- */
+  function show(i, dir = 0) {
+    const p = T.plans[i];
+    cur = i;
+    const stage = $('#stage');
+    $('#minimap-home').appendChild($('#minimap')); // keep the map alive across re-renders
+    stage.innerHTML = slideHTML(p, i);
+    const slide = $('.slide', stage);
+    if (!calm && dir) slide.classList.add(dir > 0 ? 'from-right' : 'from-left');
+    stage.scrollTop = 0;
 
-  let map, layers = {}, focus = 'all';
+    $('.map-slot', slide).appendChild($('#minimap'));
+    drawMap(p);
 
-  function pin(p, n) {
-    return L.divIcon({
-      className: 'pin',
-      html: `<span style="--c:${p.color}">${p.id.toUpperCase()}<sub>${n}</sub></span>`,
-      iconSize: [34, 34], iconAnchor: [17, 17], popupAnchor: [0, -16],
-    });
+    $('#dots').innerHTML = T.plans.map((q, k) => `<button type="button" data-go="${k}" style="--c:${q.color}" aria-label="${esc(q.name)}" ${k === i ? 'aria-current="true"' : ''}>${q.id.toUpperCase()}</button>`).join('');
+    const prev = T.plans[i - 1], next = T.plans[i + 1];
+    $('#prev').innerHTML = prev ? `<span>←</span><span><small>Previous</small>${esc(prev.name)}</span>` : '';
+    $('#prev').hidden = !prev;
+    $('#next').innerHTML = next ? `<span><small>Next up</small>${esc(next.name)}</span><span>→</span>` : `<span><small>That’s all five</small>Back to all trips</span><span>↺</span>`;
+    $('#next').style.setProperty('--c', (next || p).color);
+    history.replaceState(null, '', '#' + p.id);
   }
 
-  function buildLayer(p) {
-    const g = L.layerGroup();
-    const seen = new Set(), pts = [];
-    active(p).forEach(i => {
-      if (!i.place || i.place === T.home || seen.has(i.place)) return;
-      seen.add(i.place);
-      pts.push({ ...P[i.place], i });
-    });
-    const line = [P[T.home].ll, ...pts.map(x => x.ll)];
-    if (p.id === 'a') line.push(P[T.home].ll);
-    L.polyline(line, { color: p.color, weight: 3, opacity: .85, dashArray: '2 7', lineCap: 'round' }).addTo(g);
-    pts.forEach((x, k) => {
-      L.marker(x.ll, { icon: pin(p, k + 1), title: x.name, riseOnHover: true })
-        .bindPopup(`<span class="pop-k" style="color:${p.color}">Plan ${p.id.toUpperCase()} · ${fmt(x.i.t)}</span><b>${esc(x.name)}</b><span>${esc(x.i.what)}</span>`)
-        .addTo(g);
-    });
-    g.bounds = L.latLngBounds(pts.map(x => x.ll));
-    return g;
+  function open(id) {
+    const i = T.plans.findIndex(p => p.id === id);
+    if (i < 0) return;
+    const v = $('#viewer');
+    if (v.hidden) {
+      v.hidden = false;
+      document.body.classList.add('locked');
+      requestAnimationFrame(() => v.classList.add('on'));
+      open.from = document.activeElement;
+    }
+    show(i);
+    $('.v-home').focus({ preventScroll: true });
   }
 
-  function drawMap(fit) {
-    if (!map) return;
-    Object.values(layers).forEach(l => map.removeLayer(l));
-    layers = {};
-    const shown = focus === 'all' ? T.plans : T.plans.filter(p => p.id === focus);
-    let bounds = L.latLngBounds([]);
-    shown.forEach(p => { layers[p.id] = buildLayer(p).addTo(map); bounds.extend(layers[p.id].bounds); });
-    if (focus === 'all') bounds.extend(P[T.home].ll);
-    if (fit && bounds.isValid()) map.flyToBounds(bounds, { padding: [40, 40], duration: reduceMotion ? 0 : .8, maxZoom: 14 });
-    $$('#filters button').forEach(b => b.setAttribute('aria-pressed', b.dataset.focus === focus));
+  function close() {
+    const v = $('#viewer');
+    v.classList.remove('on');
+    document.body.classList.remove('locked');
+    $('#minimap-home').appendChild($('#minimap'));
+    setTimeout(() => { v.hidden = true; }, calm ? 0 : 250);
+    history.replaceState(null, '', location.pathname + location.search);
+    cur = -1;
+    if (open.from) open.from.focus({ preventScroll: true });
   }
+
+  const go = d => {
+    const n = cur + d;
+    if (n >= T.plans.length) return close();
+    if (n >= 0) show(n, d);
+  };
+
+  /* ---------- little map ---------- */
 
   function initMap() {
-    $('#filters').innerHTML = `<button type="button" data-focus="all">All plans</button>` +
-      T.plans.map(p => `<button type="button" data-focus="${p.id}" style="--c:${p.color}"><b>${p.id.toUpperCase()}</b>${esc(p.name)}</button>`).join('');
-    if (!window.L) { $('#leaflet').classList.add('nomap'); return; }
-    map = L.map('leaflet', { scrollWheelZoom: false, zoomControl: false, attributionControl: true })
-      .setView([37.95, -122.35], 9);
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+    if (!window.L) return;
+    map = L.map('minimap', { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
       subdomains: 'abcd', maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
     }).addTo(map);
-    L.marker(P[T.home].ll, {
-      icon: L.divIcon({ className: 'pin home', html: '<span>Home</span>', iconSize: [56, 26], iconAnchor: [28, 13] }),
-      title: 'Mountain View, home base',
-    }).bindPopup('<b>Mountain View</b><span>Home base</span>').addTo(map);
-    map.on('focus', () => map.scrollWheelZoom.enable());
-    map.on('blur', () => map.scrollWheelZoom.disable());
-    drawMap(true);
   }
 
-  /* ---------- picks tray ---------- */
-
-  function savePicks() {
-    store.set('picks', [...picks]);
-    $$('[data-pick-count]').forEach(e => { e.textContent = picks.size; e.classList.toggle('has', picks.size > 0); });
+  function drawMap(p) {
+    if (!map) return;
+    markers.forEach(m => m.remove()); markers = [];
+    if (line) line.remove();
+    const seen = new Set(), pts = [];
+    steps(p).forEach(s => {
+      if (!s.place || s.place === T.home || seen.has(s.place)) return;
+      seen.add(s.place); pts.push({ ...P[s.place], s });
+    });
+    line = L.polyline(pts.map(x => x.ll), { color: p.color, weight: 4, opacity: .7, dashArray: '1 9', lineCap: 'round' }).addTo(map);
+    pts.forEach((x, k) => {
+      const m = L.marker(x.ll, {
+        icon: L.divIcon({ className: 'pin', html: `<span style="--c:${p.color}">${k + 1}</span>`, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] }),
+        title: x.name,
+      }).bindPopup(`<b>${esc(x.name)}</b><span>${x.s.approx ? '~' : ''}${fmt(x.s.t)} · ${esc(x.s.what)}</span>`, { closeButton: false }).addTo(map);
+      m.on('click', () => activate(k, false));
+      markers.push(m);
+    });
+    requestAnimationFrame(() => { map.invalidateSize(); fit(false); });
   }
 
-  function planText(p) {
-    return [`Plan ${p.id.toUpperCase()}: ${p.name}`, ...active(p).map(i => `  ${i.approx ? '~' : ''}${fmt(i.t)}  ${i.what}`)].join('\n');
+  function fit(anim = true) {
+    if (!map || !markers.length) return;
+    map.closePopup();
+    const b = L.latLngBounds(markers.map(m => m.getLatLng()));
+    if (markers.length === 1) map.setView(b.getCenter(), 13, { animate: anim });
+    else map.fitBounds(b, { padding: [36, 36], maxZoom: 14, animate: anim });
+    $$('.step').forEach(s => s.classList.remove('on'));
   }
 
-  function renderTray() {
-    const chosen = T.plans.filter(p => picks.has(p.id));
-    $('#tray-body').innerHTML = chosen.length
-      ? `<ol class="tray-list">${chosen.map(p => {
-          const [a, b] = span(p);
-          return `<li style="--c:${p.color}"><span class="ix-letter">${p.id.toUpperCase()}</span>
-            <a href="#plan-${p.id}" data-close-picks><b>${esc(p.name)}</b><span>${fmt(a)} – ${fmt(b)}</span></a>
-            <button type="button" class="icon-btn" data-join="${p.id}" aria-label="Remove ${esc(p.name)}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg></button></li>`;
-        }).join('')}</ol>`
-      : `<p class="tray-empty">Nothing yet. Hit <em>Count me in</em> on any plan and it lands here, ready to send to the group.</p>`;
-    $('#copy-plan').disabled = $('#share-link').disabled = !chosen.length;
+  function activate(pin, fly = true) {
+    $$('.step').forEach(s => s.classList.toggle('on', s.dataset.pin === String(pin)));
+    const m = markers[pin];
+    if (!m) return;
+    if (fly) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 13), { duration: calm ? 0 : .7 });
+    m.openPopup();
   }
-
-  function openTray() {
-    renderTray();
-    $('#tray').hidden = $('#scrim').hidden = false;
-    requestAnimationFrame(() => document.body.classList.add('tray-open'));
-    $('#tray [data-close-picks]').focus();
-  }
-  function closeTray() {
-    document.body.classList.remove('tray-open');
-    setTimeout(() => { $('#tray').hidden = $('#scrim').hidden = true; }, reduceMotion ? 0 : 250);
-  }
-
-  async function copy(text, msg) {
-    try { await navigator.clipboard.writeText(text); flash(msg); }
-    catch { flash('Couldn’t reach the clipboard. Select and copy instead.'); }
-  }
-  function flash(msg) { const s = $('#tray-status'); s.textContent = msg; clearTimeout(flash.t); flash.t = setTimeout(() => s.textContent = '', 2600); }
 
   /* ---------- events ---------- */
 
-  function setOpt(id, key, val) {
-    opts[id][key] = val;
-    store.set('opts', opts);
-    const p = T.plans.find(x => x.id === id);
-    $$(`[data-plan="${id}"][data-key="${key}"]`).forEach(b => {
-      if (b.classList.contains('switch')) { b.setAttribute('aria-checked', val); $('.switch-txt', b).textContent = val ? 'Yes' : 'No'; }
-      else b.setAttribute('aria-checked', b.dataset.v === val);
-    });
-    updatePlan(p); renderIndex(); renderGlance();
-    if (focus === 'all' || focus === id) drawMap(false);
-  }
-
-  function toggleJoin(id) {
-    picks.has(id) ? picks.delete(id) : picks.add(id);
-    savePicks(); updatePlan(T.plans.find(p => p.id === id)); renderIndex();
-    if (!$('#tray').hidden) renderTray();
-  }
-
   document.addEventListener('click', e => {
-    const t = e.target.closest('button, a');
-    if (!t) return;
-    if (t.matches('[data-plan][data-v]')) setOpt(t.dataset.plan, t.dataset.key, t.dataset.v);
-    else if (t.matches('.switch')) setOpt(t.dataset.plan, t.dataset.key, t.getAttribute('aria-checked') !== 'true');
-    else if (t.matches('[data-join]')) toggleJoin(t.dataset.join);
-    else if (t.matches('[data-focus]')) { focus = t.dataset.focus; drawMap(true); }
-    else if (t.matches('[data-show-map]')) {
-      focus = t.dataset.showMap; drawMap(true);
-      $('#map').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.open) open(b.dataset.open);
+    else if ('close' in b.dataset) close();
+    else if (b.dataset.go) { const k = +b.dataset.go; if (k !== cur) show(k, k > cur ? 1 : -1); }
+    else if (b.id === 'next') go(1);
+    else if (b.id === 'prev') go(-1);
+    else if ('reset' in b.dataset) fit();
+    else if (b.classList.contains('step')) {
+      if (b.dataset.pin) activate(+b.dataset.pin);
+      else { $$('.step').forEach(s => s.classList.toggle('on', s === b)); }
     }
-    else if (t.matches('[data-open-picks]')) openTray();
-    else if (t.matches('[data-close-picks]')) closeTray();
-    else if (t.id === 'copy-plan') {
-      const chosen = T.plans.filter(p => picks.has(p.id));
-      copy(`Bay Area, winter break: my days\n\n${chosen.map(planText).join('\n\n')}\n\n${shareUrl()}`, 'Copied. Paste it into the chat.');
+    else if (b.dataset.key && cur >= 0) {
+      const p = T.plans[cur], o = p.options.find(x => x.key === b.dataset.key);
+      opts[p.id][o.key] = o.toggle ? b.dataset.v === 'true' : b.dataset.v;
+      saveOpts();
+      const y = $('#stage').scrollTop;
+      show(cur); $('#stage').scrollTop = y;
+      renderHome();
     }
-    else if (t.id === 'share-link') copy(shareUrl(), 'Link copied.');
   });
-  $('#scrim').addEventListener('click', closeTray);
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#tray').hidden) closeTray(); });
 
-  // arrow keys inside segmented controls
   document.addEventListener('keydown', e => {
-    const b = e.target.closest('.seg [role=radio]');
-    if (!b || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
-    const all = $$('[role=radio]', b.parentNode), i = all.indexOf(b);
-    const n = all[(i + (e.key === 'ArrowRight' ? 1 : all.length - 1)) % all.length];
-    n.focus(); n.click(); e.preventDefault();
+    if (cur < 0) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight' && !e.target.closest('.leaflet-container')) go(1);
+    else if (e.key === 'ArrowLeft' && !e.target.closest('.leaflet-container')) go(-1);
   });
 
-  const shareUrl = () => `${location.origin}${location.pathname}?days=${T.plans.filter(p => picks.has(p.id)).map(p => p.id).join('')}`;
-
-  /* ---------- scroll niceties ---------- */
-
-  function initReveal() {
-    if (reduceMotion || !('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver(es => es.forEach(en => {
-      if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); }
-    }), { rootMargin: '0px 0px -8% 0px' });
-    document.documentElement.classList.add('js-reveal');
-    $$('.reveal').forEach(el => io.observe(el));
-  }
-
-  function initHeader() {
-    const h = $('.top');
-    const on = () => h.classList.toggle('scrolled', scrollY > 24);
-    addEventListener('scroll', on, { passive: true }); on();
-  }
+  // swipe between trips on phones (not on the map)
+  let sx = null, sy = 0;
+  $('#stage').addEventListener('touchstart', e => {
+    if (e.target.closest('.map-card')) { sx = null; return; }
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, { passive: true });
+  $('#stage').addEventListener('touchend', e => {
+    if (sx === null) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+    sx = null;
+  }, { passive: true });
 
   /* ---------- go ---------- */
 
-  renderIndex();
-  renderGlance();
-  renderPlans();
-  renderTreats();
-  savePicks();
+  renderHome();
   initMap();
-  initReveal();
-  initHeader();
-  if (urlDays) store.set('picks', [...picks]);
+  const h = location.hash.slice(1);
+  if (T.plans.some(p => p.id === h)) open(h);
 })();
