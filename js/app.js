@@ -61,16 +61,20 @@
       </div></div>`;
   }
 
+  const photo = s => `<figure class="snap"><img src="images/${s.place}.jpg" alt="${esc(P[s.place].name)}" loading="lazy" onerror="this.parentNode.classList.add('empty');this.remove()">
+    <span class="snap-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6 L10.5 3.5 H13.5 L15 6"/></svg>Our photo coming soon</span></figure>`;
+
   const seen = {};
   function planList(p, fresh) {
-    const before = seen[p.id] || new Set(), now = new Set();
+    const before = seen[p.id] || new Set(), now = new Set(), pics = new Set();
     const html = steps(p).map(s => {
+      const pic = s.place && !pics.has(s.place) && pics.add(s.place);
       const id = s.what + '@' + s.t;
       now.add(id);
       const isNew = fresh && !before.has(id);
       return `<li class="${s.key ? 'key' : ''}${isNew ? ' fresh' : ''}">
         <span class="when">${when(s)}</span>
-        <div class="stop"><h4>${esc(s.what)}${s.key ? '<em>Highlight</em>' : ''}</h4>${s.text ? `<p>${esc(s.text)}</p>` : ''}</div>
+        <div class="stop"><h4>${esc(s.what)}${s.key ? '<em>Highlight</em>' : ''}</h4>${s.text ? `<p>${esc(s.text)}</p>` : ''}${pic ? photo(s) : ''}</div>
       </li>`;
     }).join('');
     seen[p.id] = now;
@@ -90,9 +94,9 @@
       <div class="body">
         ${p.options.length ? `<div class="make"><h3>Make it yours</h3><p class="sub">Pick what sounds good and the plan below updates.</p>${p.options.map(o => control(p, o)).join('')}</div>` : ''}
         <h3>How the day could go</h3>
+        <p class="rough">Times are rough suggestions, not a schedule. We’ll go with the flow on the day.</p>
         <ol class="plan" data-plan="${p.id}">${planList(p)}</ol>
         ${p.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
-        ${(p.photos || []).map(ph => `<figure class="photo"><img src="${esc(ph.src)}" alt="${esc(ph.caption)}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${esc(ph.caption)}</figcaption></figure>`).join('')}
         <h3>Where we’d go</h3>
         <div class="map" data-map="${p.id}"></div>
         <button type="button" class="more" data-go="${i + 1}">${next ? `Next idea: ${esc(next.name)}` : 'See the wrap-up'} <span aria-hidden="true">→</span></button>

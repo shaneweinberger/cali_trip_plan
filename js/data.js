@@ -6,6 +6,10 @@
  * so the same stop can appear twice with different times.
  * `place` puts the stop on the little map (see PLACES).
  * `approx: true` shows the time with a "~".
+ *
+ * Photos: every stop with a `place` gets a photo slot. Drop a picture at
+ * images/<place>.jpg (e.g. images/fontanella.jpg, images/baker.jpg) and it
+ * appears; until then a "photo coming soon" placeholder shows.
  */
 
 window.TRIP = {
@@ -65,7 +69,6 @@ window.TRIP = {
         { t: 19, approx: true, what: 'Home in Mountain View' },
       ],
       notes: ['Go easy on the tasting before getting on the bikes.'],
-      photos: [{ src: 'images/fontanella.jpg', caption: 'Shane & Emma at Fontanella' }],
     },
     {
       id: 'b',
@@ -134,7 +137,7 @@ window.TRIP = {
     },
     {
       id: 'd',
-      name: 'Tennessee Valley',
+      name: 'Tennessee Valley hike day',
       vibe: 'Hike day',
       color: '#b4570f',
       pitch: 'Green hills rolling down to a hidden cove, just across the Golden Gate. We’ll pick the exact route on the day and see where it takes us, ideally all the way to a black sand beach.',
@@ -155,10 +158,10 @@ window.TRIP = {
     },
     {
       id: 'e',
-      name: 'The relaxed one',
+      name: 'Sausalito day',
       vibe: 'Slow & easy',
       color: '#c8402a',
-      pitch: 'The easy one. Lunch somewhere good in the city, a gentle walk along a ridge with views over the whole bay, then a slow evening by the water in Sausalito.',
+      pitch: 'The relaxed one. Lunch somewhere good in the city, a gentle walk along a ridge with views over the whole bay, then a slow evening by the water in Sausalito.',
       options: [
         { key: 'lunch', label: 'Lunch', choices: [
           { v: 'hayes', label: 'Hayes Valley' },

@@ -210,3 +210,12 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* time disclaimer + photo slots */
+.rough { color: var(--mute); font-size: 14.5px; margin: -6px 0 18px; padding-left: 12px; border-left: 3px solid var(--sun); }
+.snap { margin: 12px 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--soft); }
+.snap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.snap-empty { display: none; }
+.snap.empty { display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--c) 35%, #fff); background: color-mix(in srgb, var(--c) 6%, #fff); aspect-ratio: 16 / 7; }
+.snap.empty .snap-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--c); font-weight: 600; font-size: 14px; text-align: center; padding: 12px; }
+.snap-empty svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }

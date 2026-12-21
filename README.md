@@ -16,9 +16,9 @@ Then open http://localhost:8000.
 
 Everything (times, places, notes, choices, photos) lives in `js/data.js`. Illustrations are in `js/art.js`.
 
-## Add the Fontanella photo
+## Add your photos
 
-Drop a photo at `images/fontanella.jpg` and it shows up on the Napa slide. To add photos to other trips, add a `photos: [{ src, caption }]` list to that trip in `js/data.js`. Missing photos are simply hidden.
+Every stop with a place gets a photo slot. Drop a JPEG at `images/<place>.jpg` and it shows up; until then a "photo coming soon" placeholder shows. Names: `fontanella`, `sf_stop`, `calistoga`, `vinetrail`, `landsend`, `ggp`, `fillmore`, `teagarden`, `deyoung`, `baker`, `parade`, `dalida`, `chestnut`, `marinabar`, `tv`, `blacksand`, `millvalley`, `hayes`, `mission`, `alta`, `sausalito` (e.g. `images/baker.jpg`). Keep each under ~500 KB so it loads fast on phones.
 
 ## Deploy on Vercel
 
