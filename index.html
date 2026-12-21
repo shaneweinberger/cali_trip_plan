@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bay Area, winter break · Trip plans</title>
+<meta name="description" content="Five ways to spend a day around the San Francisco Bay: Napa, Lands End, the Presidio, Tennessee Valley and Sausalito.">
+<meta name="theme-color" content="#f3eee4">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<header class="top" id="top">
+  <a class="brand" href="#top" aria-label="Back to top">
+    <svg viewBox="0 0 40 24" aria-hidden="true"><path d="M2 20 H38 M9 4 V22 M31 4 V22 M9 5 Q20 22 31 5 M2 15 Q6 13 9 5 M31 5 Q34 13 38 15"/></svg>
+    <span>Bay&nbsp;Area <em>winter break</em></span>
+  </a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#plans">Plans</a>
+    <a href="#map">Map</a>
+    <a href="#treats">Treats</a>
+    <button class="picks-btn" type="button" data-open-picks>My days <span class="count" data-pick-count>0</span></button>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Winter break · Home base Mountain View</p>
+      <h1>Five days<br>around <em>the&nbsp;Bay.</em></h1>
+      <p class="lede">Each plan stands on its own. Read through, tweak the choices, and mark the ones you’re in for. Sunset is around five, so every plan is off the trail by dark.</p>
+    </div>
+    <ol class="index" id="index" aria-label="The plans"></ol>
+  </section>
+
+  <section class="glance" aria-labelledby="glance-h">
+    <h2 id="glance-h" class="sr">Daylight at a glance</h2>
+    <div class="glance-head">
+      <span class="label">Daylight at a glance</span>
+      <span class="legend"><i class="lg-day"></i>Daylight <i class="lg-night"></i>Dark <i class="lg-key"></i>Main event</span>
+    </div>
+    <div class="glance-grid" id="glance"></div>
+  </section>
+
+  <section class="mapsec" id="map" aria-labelledby="map-h">
+    <div class="mapsec-side">
+      <p class="eyebrow">Where it all happens</p>
+      <h2 id="map-h">The map</h2>
+      <p>Pick a plan to see its route. Stops follow the choices you make further down the page.</p>
+      <div class="filters" id="filters" role="group" aria-label="Show on map"></div>
+      <p class="fine">Lines join stops in order; they aren’t driving routes.</p>
+    </div>
+    <div class="mapwrap"><div id="leaflet" aria-label="Map of the Bay Area with each plan's stops"></div></div>
+  </section>
+
+  <div id="plans"></div>
+
+  <section class="treats" id="treats" aria-labelledby="treats-h">
+    <div class="treats-head">
+      <p class="eyebrow">Peel off any time</p>
+      <h2 id="treats-h">Nice treats</h2>
+      <p>Not whole days, just good ways to spend a couple of hours if a plan isn’t your thing.</p>
+    </div>
+    <div class="treat-list" id="treat-list"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>Times are rough and will move on the day. Sunset in late December is about 4:55 PM.</p>
+  <p><a href="#top">Back to top</a></p>
+</footer>
+
+<aside class="tray" id="tray" aria-label="My days" hidden>
+  <div class="tray-inner">
+    <div class="tray-head">
+      <h2>My days</h2>
+      <button type="button" class="icon-btn" data-close-picks aria-label="Close">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg>
+      </button>
+    </div>
+    <div id="tray-body"></div>
+    <div class="tray-actions">
+      <button type="button" class="btn" id="copy-plan">Copy for the group chat</button>
+      <button type="button" class="btn ghost" id="share-link">Copy share link</button>
+    </div>
+    <p class="tray-status" id="tray-status" role="status" aria-live="polite"></p>
+  </div>
+</aside>
+<div class="scrim" id="scrim" hidden></div>
+
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
