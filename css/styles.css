@@ -121,7 +121,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .hero-k { display: inline-block; margin-top: 18px; font-weight: 700; font-size: 14px; background: rgba(255, 255, 255, .2); padding: 4px 12px; border-radius: 999px; }
 .hero h2 { font-size: clamp(36px, 10vw, 54px); line-height: 1; font-weight: 900; font-stretch: 118%; margin: 10px 0 12px; }
 .pitch { font-size: 18.5px; line-height: 1.5; }
-.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 20px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 20px; }
 .facts span { background: rgba(255, 255, 255, .16); border-radius: 14px; padding: 9px 12px; font: 800 17px var(--head); font-stretch: 105%; }
 .facts small { display: block; font: 600 12px var(--body); opacity: .8; }
 
@@ -283,3 +283,6 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .card .snap.empty { aspect-ratio: auto; }
 .card.fresh { animation: flashcard 1.2s ease; }
 @keyframes flashcard { 0% { box-shadow: 0 0 0 6px var(--sun); } 100% { box-shadow: 0 14px 30px -20px rgba(0, 0, 0, .35); } }
+
+.tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.tags span { background: rgba(255, 255, 255, .92); color: var(--c); font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px; }

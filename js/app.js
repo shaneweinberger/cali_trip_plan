@@ -43,7 +43,7 @@
 
   function facts(p) {
     const s = steps(p);
-    return `<span><small>Start</small>${when(s[0])}</span><span><small>Home</small>${when(s[s.length - 1])}</span><span><small>Vibe</small>${esc(p.vibe)}</span>`;
+    return `<span><small>Start</small>${when(s[0])}</span><span><small>Home</small>${when(s[s.length - 1])}</span>`;
   }
 
   function control(p, o) {
@@ -58,7 +58,7 @@
     return `<div class="ctl"><span class="ctl-lbl" id="l-${p.id}-${o.key}">${esc(o.label)}</span>
       <div class="seg" role="radiogroup" aria-labelledby="l-${p.id}-${o.key}">
         ${o.choices.map(c => `<button type="button" role="radio" aria-checked="${c.v === v}" data-p="${p.id}" data-k="${o.key}" data-v="${c.v}">${esc(c.label)}</button>`).join('')}
-      </div></div>`;
+      </div>${o.hint ? `<p class="ctl-hint">${esc(o.hint)}</p>` : ''}</div>`;
   }
 
   const photo = s => {
@@ -126,6 +126,7 @@
         <h2 id="h-${p.id}">${esc(p.name)}</h2>
         <p class="pitch">${esc(p.pitch)}</p>
         <div class="facts" data-facts="${p.id}">${facts(p)}</div>
+        <div class="tags">${[p.vibe, ...(p.tags || [])].map(t => `<span>${esc(t)}</span>`).join('')}</div>
       </div>
       <div class="body">
         ${p.options.length ? `<div class="make"><h3>Make it yours</h3><p class="sub">Pick what sounds good and the plan below updates.</p>${p.options.map(o => control(p, o)).join('')}</div>` : ''}
