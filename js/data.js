@@ -123,7 +123,7 @@ window.TRIP = {
         { leg: true, t: 12.75, approx: true, what: 'Leave Mountain View', text: 'About 50 minutes up to the Presidio.' },
         { t: 13.5, key: true, place: 'parade', what: 'The big Presidio loop',
           text: 'Start and finish at the Main Parade Ground and loop out through the trees to lookouts over the bay and the bridge.',
-          extra: 'About 10 km, 2.5 to 3.5 hours', link: 'https://www.alltrails.com/trail/us/california/presidio-loop-trail', linkText: 'See the trail on AllTrails' },
+          extra: 'About 10 km, 2.5 to 3.5 hours' },
         { leg: true, t: 16.5, what: 'Back at the green before dark' },
         { t: 16.75, approx: true, when: { dinner: 'marina' }, place: 'chestnut', what: 'Wander Chestnut or Union', text: 'Browse the shops and cafés while the lights come on.' },
         { t: 18, when: { dinner: 'dalida' }, place: 'dalida', what: 'Dinner at Dalida',
