@@ -3,58 +3,51 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Our Bay Area winter break</title>
-<meta name="claude:search" content="A family trip planner for five day trips around the San Francisco Bay Area. Visitors tap a trip card to open it as a slide with the itinerary, suggested times, choices and a small map, then flip to the next trip. Light, colorful cards with flat illustrations of vineyards, coastal trails and Sausalito.">
-
-<meta name="description" content="Five day trips around the San Francisco Bay: Napa, Lands End, the Presidio, Tennessee Valley and Sausalito.">
-<meta name="theme-color" content="#fffaf3">
+<title>5 day trip ideas</title>
+<meta name="claude:search" content="A phone-first, story-style trip planner with five day trip ideas around the San Francisco Bay Area, in the spirit of a year-in-review story. An intro screen leads into one full screen per idea with a short pitch, choices that re-time the itinerary, a written-up schedule and a small map; swipe or tap to move between ideas.">
+<meta name="description" content="Five day trip ideas around the Bay: Napa, Lands End, the Presidio, Tennessee Valley and Sausalito.">
+<meta name="theme-color" content="#ffd84d">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:opsz,wght@9..40,400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
-<main class="home" id="home">
-  <header class="hero">
-    <p class="hello">Winter break · Bay Area</p>
-    <h1>Five day trips around the&nbsp;Bay <span class="wave" aria-hidden="true">
-      <svg viewBox="0 0 60 30"><path d="M2 20 Q12 4 22 18 T42 16 T58 10" /></svg></span></h1>
-    <p class="intro">Here’s everything I’ve planned while we’re home. Tap a trip to see the itinerary, times and a little map, then flip through to the next.</p>
-    <button class="start" type="button" data-open="a">Take the tour <span aria-hidden="true">→</span></button>
+<section class="intro" id="intro" aria-labelledby="intro-h">
+  <div class="intro-in">
+    <p class="intro-k">Winter break around the Bay</p>
+    <h1 id="intro-h"><span class="big">5</span> day trip ideas for&nbsp;us</h1>
+    <p class="intro-from">Picked by <b>Shane &amp; Emma</b></p>
+    <ol class="intro-list" id="intro-list"></ol>
+    <p class="intro-note">Just suggestions. Flip through, tweak what you like, and tell us which ones sound fun.</p>
+    <button type="button" class="cta" data-start>See the first idea <span aria-hidden="true">→</span></button>
+  </div>
+</section>
+
+<div class="app" id="app" hidden>
+  <header class="bar">
+    <div class="prog" id="prog" role="tablist" aria-label="Ideas"></div>
+    <div class="bar-row">
+      <button type="button" class="bar-btn" data-intro aria-label="Back to the intro">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 L6 10 L12 16"/></svg>
+      </button>
+      <span class="bar-lbl" id="bar-lbl" aria-live="polite"></span>
+      <span class="bar-btn ghost" aria-hidden="true"></span>
+    </div>
   </header>
 
-  <section class="cards" id="cards" aria-label="The trips"></section>
+  <main class="pager" id="pager"></main>
 
-  <section class="treats" aria-labelledby="treats-h">
-    <h2 id="treats-h">Nice treats</h2>
-    <p class="sub">Not full days, just easy ways to fill an afternoon.</p>
-    <div class="treat-grid" id="treats"></div>
-  </section>
-
-  <footer class="foot">Times are rough and will shift on the day. Sunset’s around 5, so we’re off the trails by dark.</footer>
-</main>
-
-<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="slide-title" hidden>
-  <div class="v-bar">
-    <button class="v-home" type="button" data-close aria-label="Back to all trips">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 L6 10 L12 16"/></svg><span>All trips</span>
+  <nav class="foot" aria-label="Move between ideas">
+    <button type="button" class="nav-prev" id="prev" aria-label="Previous idea">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 L6 10 L12 16"/></svg>
     </button>
-    <nav class="v-dots" id="dots" aria-label="Trips"></nav>
-    <button class="v-x" type="button" data-close aria-label="Close">
-      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5 L15 15 M15 5 L5 15"/></svg>
-    </button>
-  </div>
-  <div class="v-stage" id="stage"></div>
-  <div class="v-nav">
-    <button type="button" class="v-prev" id="prev"></button>
-    <button type="button" class="v-next" id="next"></button>
-  </div>
+    <button type="button" class="nav-next" id="next"></button>
+  </nav>
 </div>
-
-<div id="minimap-home" hidden><div id="minimap"></div></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="js/data.js"></script>

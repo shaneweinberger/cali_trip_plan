@@ -6,6 +6,7 @@
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const N = T.plans.length;
 
   function fmt(t) {
     let h = Math.floor(t), m = Math.round((t - h) * 60);
@@ -13,208 +14,197 @@
     h = h % 12 || 12;
     return `${h}${m ? ':' + String(m).padStart(2, '0') : ''}${ap}`;
   }
+  const art = key => `<svg viewBox="0 0 400 275" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[key] || ''}</svg>`;
 
-  /* ---------- choices ---------- */
+  /* ---------- choices (remembered on this phone) ---------- */
 
   const opts = {};
   try { Object.assign(opts, JSON.parse(localStorage.getItem('bay:opts') || '{}')); } catch {}
   T.plans.forEach(p => {
     opts[p.id] = opts[p.id] || {};
-    p.options.forEach(o => { if (!(o.key in opts[p.id])) opts[p.id][o.key] = o.toggle ? !!o.default : o.choices[0].v; });
+    p.options.forEach(o => {
+      const v = opts[p.id][o.key];
+      const ok = o.toggle ? typeof v === 'boolean' : o.choices.some(c => c.v === v);
+      if (!ok) opts[p.id][o.key] = o.toggle ? !!o.default : o.choices[0].v;
+    });
   });
-  const saveOpts = () => { try { localStorage.setItem('bay:opts', JSON.stringify(opts)); } catch {} };
+  const save = () => { try { localStorage.setItem('bay:opts', JSON.stringify(opts)); } catch {} };
 
-  const matches = (i, o) => !i.when || Object.entries(i.when).every(([k, v]) => o[k] === v);
-  const steps = p => p.schedule.filter(i => matches(i, opts[p.id])).sort((a, b) => a.t - b.t);
-  const span = p => { const s = steps(p); return `${fmt(s[0].t)} – ${fmt(s[s.length - 1].t)}`; };
-  const art = key => `<svg viewBox="0 0 400 275" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${ART[key] || ''}</svg>`;
+  const matches = (s, o) => !s.when || Object.entries(s.when).every(([k, v]) => o[k] === v);
+  const steps = p => p.schedule.filter(s => matches(s, opts[p.id])).sort((a, b) => a.t - b.t);
+  const when = s => `${s.approx ? '~' : ''}${fmt(s.t)}`;
 
-  /* ---------- home ---------- */
+  /* ---------- intro ---------- */
 
-  function renderHome() {
-    $('#cards').innerHTML = T.plans.map((p, i) => `
-      <button class="card" type="button" data-open="${p.id}" style="--c:${p.color};--tint:${p.tint};--i:${i}">
-        <span class="card-art">${art(p.id)}</span>
-        <span class="card-body">
-          <span class="card-tag"><b>${p.id.toUpperCase()}</b>Day trip</span>
-          <span class="card-title">${esc(p.name)}</span>
-          <span class="card-line">${esc(p.line)}</span>
-          <span class="card-foot"><span class="pill">${span(p)}</span><span class="go" aria-hidden="true">→</span></span>
-        </span>
-      </button>`).join('');
+  $('#intro-list').innerHTML = T.plans.map((p, i) =>
+    `<li style="--c:${p.color};--i:${i}"><button type="button" data-jump="${i}"><b>${i + 1}</b>${esc(p.name)}</button></li>`).join('');
 
-    $('#treats').innerHTML = T.treats.map(t => `
-      <div class="treat">
-        <span class="treat-art">${art(t.art)}</span>
-        <div><h3>${esc(t.name)}</h3><p>${esc(t.text)}</p></div>
-      </div>`).join('');
+  /* ---------- pages ---------- */
+
+  function facts(p) {
+    const s = steps(p);
+    return `<span><small>Start</small>${when(s[0])}</span><span><small>Home</small>${when(s[s.length - 1])}</span><span><small>Vibe</small>${esc(p.vibe)}</span>`;
   }
 
-  /* ---------- viewer ---------- */
-
-  let cur = -1, map, markers = [], line;
-
-  function slideHTML(p, idx) {
-    const list = steps(p);
-    let n = 0;
-    return `
-      <article class="slide" style="--c:${p.color};--tint:${p.tint}">
-        <header class="s-hero">
-          <div class="s-art">${art(p.id)}</div>
-          <div class="s-head">
-            <span class="card-tag"><b>${p.id.toUpperCase()}</b>Day trip ${idx + 1} of ${T.plans.length}</span>
-            <h2 id="slide-title">${esc(p.name)}</h2>
-            <p>${esc(p.line)}</p>
-            <div class="chips"><span class="pill">${span(p)}</span><span class="pill soft">${esc(p.region)}</span><span class="pill soft">${esc(p.pace)}</span></div>
-          </div>
-        </header>
-
-        <div class="s-body">
-          <section class="s-plan" aria-label="Itinerary">
-            ${p.options.length ? `<div class="choices">${p.options.map(o => choice(p, o)).join('')}</div>` : ''}
-            <h3 class="s-k">The plan <span>tap a stop to find it on the map</span></h3>
-            <ol class="steps">
-              ${list.map((s, k) => {
-                const num = s.place && s.place !== T.home ? ++n : 0;
-                return `<li>
-                  <button type="button" class="step${s.key ? ' key' : ''}" data-step="${k}" ${num ? `data-pin="${num - 1}"` : ''}>
-                    <span class="time">${s.approx ? '~' : ''}${fmt(s.t)}</span>
-                    <span class="dot">${num || ''}</span>
-                    <span class="what"><b>${esc(s.what)}</b>${s.key ? '<em>highlight</em>' : ''}${s.note ? `<small>${esc(s.note)}</small>` : ''}</span>
-                  </button></li>`;
-              }).join('')}
-            </ol>
-            ${p.notes.map(note).join('')}
-          </section>
-
-          <aside class="s-side">
-            <div class="map-card">
-              <div class="map-slot"></div>
-              <button type="button" class="map-reset" data-reset>Show the whole day</button>
-            </div>
-            ${(p.photos || []).map(ph => `
-              <figure class="polaroid"><img src="${esc(ph.src)}" alt="${esc(ph.caption)}" loading="lazy" onerror="this.closest('figure').remove()">
-              <figcaption>${esc(ph.caption)}</figcaption></figure>`).join('')}
-          </aside>
-        </div>
-      </article>`;
-  }
-
-  function choice(p, o) {
+  function control(p, o) {
     const v = opts[p.id][o.key];
-    if (o.toggle) return `<div class="choice"><span>${esc(o.label)}?</span>
-      <div class="seg"><button type="button" data-key="${o.key}" data-v="true" aria-pressed="${v === true}">Yes</button><button type="button" data-key="${o.key}" data-v="false" aria-pressed="${v === false}">Skip</button></div></div>`;
-    return `<div class="choice"><span>${esc(o.label)}</span>
-      <div class="seg">${o.choices.map(c => `<button type="button" data-key="${o.key}" data-v="${c.v}" aria-pressed="${v === c.v}">${esc(c.label)}</button>`).join('')}</div></div>`;
-  }
-
-  function note(n) {
-    if (n.kind === 'list') return `<div class="note"><b>${esc(n.title)}</b><p>${n.items.map(esc).join(' · ')}</p></div>`;
-    return `<div class="note"><b>${esc(n.title || 'Good to know')}</b><p>${esc(n.text)}</p></div>`;
-  }
-
-  function show(i, dir = 0) {
-    const p = T.plans[i];
-    cur = i;
-    const stage = $('#stage');
-    $('#minimap-home').appendChild($('#minimap')); // keep the map alive across re-renders
-    stage.innerHTML = slideHTML(p, i);
-    const slide = $('.slide', stage);
-    if (!calm && dir) slide.classList.add(dir > 0 ? 'from-right' : 'from-left');
-    stage.scrollTop = 0;
-
-    $('.map-slot', slide).appendChild($('#minimap'));
-    drawMap(p);
-
-    $('#dots').innerHTML = T.plans.map((q, k) => `<button type="button" data-go="${k}" style="--c:${q.color}" aria-label="${esc(q.name)}" ${k === i ? 'aria-current="true"' : ''}>${q.id.toUpperCase()}</button>`).join('');
-    const prev = T.plans[i - 1], next = T.plans[i + 1];
-    $('#prev').innerHTML = prev ? `<span>←</span><span><small>Previous</small>${esc(prev.name)}</span>` : '';
-    $('#prev').hidden = !prev;
-    $('#next').innerHTML = next ? `<span><small>Next up</small>${esc(next.name)}</span><span>→</span>` : `<span><small>That’s all five</small>Back to all trips</span><span>↺</span>`;
-    $('#next').style.setProperty('--c', (next || p).color);
-    history.replaceState(null, '', '#' + p.id);
-  }
-
-  function open(id) {
-    const i = T.plans.findIndex(p => p.id === id);
-    if (i < 0) return;
-    const v = $('#viewer');
-    if (v.hidden) {
-      v.hidden = false;
-      document.body.classList.add('locked');
-      requestAnimationFrame(() => v.classList.add('on'));
-      open.from = document.activeElement;
+    if (o.toggle) {
+      return `<div class="ctl">
+        <div class="ctl-row"><span class="ctl-lbl" id="l-${p.id}-${o.key}">${esc(o.label)}</span>
+        <button type="button" class="switch" role="switch" aria-checked="${v}" aria-labelledby="l-${p.id}-${o.key}" data-p="${p.id}" data-k="${o.key}">
+          <i></i><span>${v ? 'Yes' : 'Skip'}</span></button></div>
+        ${o.hint ? `<p class="ctl-hint">${esc(o.hint)}</p>` : ''}</div>`;
     }
-    show(i);
-    $('.v-home').focus({ preventScroll: true });
+    return `<div class="ctl"><span class="ctl-lbl" id="l-${p.id}-${o.key}">${esc(o.label)}</span>
+      <div class="seg" role="radiogroup" aria-labelledby="l-${p.id}-${o.key}">
+        ${o.choices.map(c => `<button type="button" role="radio" aria-checked="${c.v === v}" data-p="${p.id}" data-k="${o.key}" data-v="${c.v}">${esc(c.label)}</button>`).join('')}
+      </div></div>`;
   }
 
-  function close() {
-    const v = $('#viewer');
-    v.classList.remove('on');
-    document.body.classList.remove('locked');
-    $('#minimap-home').appendChild($('#minimap'));
-    setTimeout(() => { v.hidden = true; }, calm ? 0 : 250);
-    history.replaceState(null, '', location.pathname + location.search);
-    cur = -1;
-    if (open.from) open.from.focus({ preventScroll: true });
+  const seen = {};
+  function planList(p, fresh) {
+    const before = seen[p.id] || new Set(), now = new Set();
+    const html = steps(p).map(s => {
+      const id = s.what + '@' + s.t;
+      now.add(id);
+      const isNew = fresh && !before.has(id);
+      return `<li class="${s.key ? 'key' : ''}${isNew ? ' fresh' : ''}">
+        <span class="when">${when(s)}</span>
+        <div class="stop"><h4>${esc(s.what)}${s.key ? '<em>Highlight</em>' : ''}</h4>${s.text ? `<p>${esc(s.text)}</p>` : ''}</div>
+      </li>`;
+    }).join('');
+    seen[p.id] = now;
+    return html;
   }
 
-  const go = d => {
-    const n = cur + d;
-    if (n >= T.plans.length) return close();
-    if (n >= 0) show(n, d);
-  };
-
-  /* ---------- little map ---------- */
-
-  function initMap() {
-    if (!window.L) return;
-    map = L.map('minimap', { zoomControl: false, scrollWheelZoom: false, attributionControl: true });
-    L.control.zoom({ position: 'topright' }).addTo(map);
-    // OpenStreetMap's standard tiles: free, no API key (please keep the attribution).
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+  function page(p, i) {
+    const next = T.plans[i + 1];
+    return `<section class="page" id="idea-${p.id}" style="--c:${p.color}" aria-labelledby="h-${p.id}">
+      <div class="hero">
+        <div class="hero-art">${art(p.id)}</div>
+        <p class="hero-k">Idea ${i + 1} of ${N}</p>
+        <h2 id="h-${p.id}">${esc(p.name)}</h2>
+        <p class="pitch">${esc(p.pitch)}</p>
+        <div class="facts" data-facts="${p.id}">${facts(p)}</div>
+      </div>
+      <div class="body">
+        ${p.options.length ? `<div class="make"><h3>Make it yours</h3><p class="sub">Pick what sounds good and the plan below updates.</p>${p.options.map(o => control(p, o)).join('')}</div>` : ''}
+        <h3>How the day could go</h3>
+        <ol class="plan" data-plan="${p.id}">${planList(p)}</ol>
+        ${p.notes.map(n => `<p class="note">${esc(n)}</p>`).join('')}
+        ${(p.photos || []).map(ph => `<figure class="photo"><img src="${esc(ph.src)}" alt="${esc(ph.caption)}" loading="lazy" onerror="this.closest('figure').remove()"><figcaption>${esc(ph.caption)}</figcaption></figure>`).join('')}
+        <h3>Where we’d go</h3>
+        <div class="map" data-map="${p.id}"></div>
+        <button type="button" class="more" data-go="${i + 1}">${next ? `Next idea: ${esc(next.name)}` : 'See the wrap-up'} <span aria-hidden="true">→</span></button>
+      </div>
+    </section>`;
   }
 
+  function outro() {
+    return `<section class="page outro" id="idea-wrap" aria-labelledby="h-wrap">
+      <div class="outro-in">
+        <p class="hero-k">That’s the lineup</p>
+        <h2 id="h-wrap">Five ideas. Pick your favorites.</h2>
+        <p class="pitch">None of this is set in stone. Text us which ones sound good and we’ll make it happen.</p>
+        <ol class="recap">${T.plans.map((p, i) => `<li style="--c:${p.color}"><button type="button" data-go="${i}">
+          <span class="recap-art">${art(p.id)}</span><span><b>${esc(p.name)}</b><small>${esc(p.vibe)}</small></span><span aria-hidden="true">→</span></button></li>`).join('')}</ol>
+        <h3>Bonus: easy afternoons</h3>
+        <div class="treats">${T.treats.map(t => `<div><b>${esc(t.name)}</b><p>${esc(t.text)}</p></div>`).join('')}</div>
+        <button type="button" class="more dark" data-go="0">Start again from idea 1 <span aria-hidden="true">↺</span></button>
+        <p class="small">Times are rough and will move on the day. Sunset’s around 5.</p>
+      </div>
+    </section>`;
+  }
+
+  const pager = $('#pager');
+  pager.innerHTML = T.plans.map(page).join('') + outro();
+  const pages = $$('.page', pager);
+
+  $('#prog').innerHTML = T.plans.map((p, i) =>
+    `<button type="button" role="tab" data-go="${i}" style="--c:${p.color}" aria-label="Idea ${i + 1}: ${esc(p.name)}"><i></i></button>`).join('');
+
+  /* ---------- maps ---------- */
+
+  const maps = {};
   function drawMap(p) {
-    if (!map) return;
-    markers.forEach(m => m.remove()); markers = [];
-    if (line) line.remove();
-    const seen = new Set(), pts = [];
+    const el = $(`[data-map="${p.id}"]`);
+    if (!window.L || !el) return;
+    let m = maps[p.id];
+    if (!m) {
+      const touch = matchMedia('(pointer: coarse)').matches;
+      const map = L.map(el, { scrollWheelZoom: false, dragging: !touch, touchZoom: false, doubleClickZoom: false, tap: false, zoomControl: !touch });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+      }).addTo(map);
+      m = maps[p.id] = { map, layer: L.layerGroup().addTo(map) };
+    }
+    m.layer.clearLayers();
+    const done = new Set(), pts = [];
     steps(p).forEach(s => {
-      if (!s.place || s.place === T.home || seen.has(s.place)) return;
-      seen.add(s.place); pts.push({ ...P[s.place], s });
+      if (!s.place || done.has(s.place)) return;
+      done.add(s.place); pts.push({ ...P[s.place], s });
     });
-    line = L.polyline(pts.map(x => x.ll), { color: p.color, weight: 4, opacity: .7, dashArray: '1 9', lineCap: 'round' }).addTo(map);
-    pts.forEach((x, k) => {
-      const m = L.marker(x.ll, {
-        icon: L.divIcon({ className: 'pin', html: `<span style="--c:${p.color}">${k + 1}</span>`, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] }),
-        title: x.name,
-      }).bindPopup(`<b>${esc(x.name)}</b><span>${x.s.approx ? '~' : ''}${fmt(x.s.t)} · ${esc(x.s.what)}</span>`, { closeButton: false }).addTo(map);
-      m.on('click', () => activate(k, false));
-      markers.push(m);
-    });
-    requestAnimationFrame(() => { map.invalidateSize(); fit(false); });
+    L.polyline(pts.map(x => x.ll), { color: p.color, weight: 4, opacity: .75, dashArray: '1 9', lineCap: 'round' }).addTo(m.layer);
+    pts.forEach((x, k) => L.marker(x.ll, {
+      icon: L.divIcon({ className: 'pin', html: `<span style="--c:${p.color}">${k + 1}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] }),
+      title: x.name,
+    }).bindPopup(`<b>${esc(x.name)}</b>${when(x.s)} · ${esc(x.s.what)}`, { closeButton: false }).addTo(m.layer));
+    m.map.invalidateSize();
+    const b = L.latLngBounds(pts.map(x => x.ll));
+    if (pts.length > 1) m.map.fitBounds(b, { padding: [28, 28], maxZoom: 14 });
+    else m.map.setView(b.getCenter(), 13);
   }
 
-  function fit(anim = true) {
-    if (!map || !markers.length) return;
-    map.closePopup();
-    const b = L.latLngBounds(markers.map(m => m.getLatLng()));
-    if (markers.length === 1) map.setView(b.getCenter(), 13, { animate: anim });
-    else map.fitBounds(b, { padding: [36, 36], maxZoom: 14, animate: anim });
-    $$('.step').forEach(s => s.classList.remove('on'));
+  /* ---------- paging ---------- */
+
+  let cur = 0;
+
+  function setCurrent(i) {
+    cur = i;
+    const p = T.plans[i];
+    $$('#prog button').forEach((b, k) => {
+      b.classList.toggle('done', k < i);
+      b.classList.toggle('now', k === i);
+      b.setAttribute('aria-selected', k === i);
+    });
+    $('#bar-lbl').textContent = p ? `Idea ${i + 1} of ${N}` : 'Wrap-up';
+    $('#prev').disabled = i === 0;
+    const nx = T.plans[i + 1];
+    $('#next').innerHTML = p ? `<small>${nx ? 'Next idea' : 'Last one'}</small>${nx ? esc(nx.name) : 'See the wrap-up'} <span aria-hidden="true">→</span>`
+      : `<small>Back to</small>Idea 1 <span aria-hidden="true">↺</span>`;
+    $('#next').style.setProperty('--c', (nx || p || T.plans[0]).color);
+    document.querySelector('meta[name=theme-color]').content = p ? p.color : '#ffd84d';
+    history.replaceState(null, '', '#idea-' + (p ? p.id : 'wrap'));
+    if (p) drawMap(p);
+    if (T.plans[i + 1]) requestAnimationFrame(() => drawMap(T.plans[i + 1]));
   }
 
-  function activate(pin, fly = true) {
-    $$('.step').forEach(s => s.classList.toggle('on', s.dataset.pin === String(pin)));
-    const m = markers[pin];
-    if (!m) return;
-    if (fly) map.flyTo(m.getLatLng(), Math.max(map.getZoom(), 13), { duration: calm ? 0 : .7 });
-    m.openPopup();
+  function goTo(i, smooth = true) {
+    i = Math.max(0, Math.min(pages.length - 1, i));
+    pager.scrollTo({ left: i * pager.clientWidth, behavior: smooth && !calm ? 'smooth' : 'auto' });
+    if (!smooth) setCurrent(i);
+  }
+
+  let raf = 0;
+  pager.addEventListener('scroll', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      const i = Math.round(pager.scrollLeft / pager.clientWidth);
+      if (i !== cur) setCurrent(i);
+    });
+  }, { passive: true });
+  addEventListener('resize', () => goTo(cur, false));
+
+  function openApp(i) {
+    $('#intro').classList.add('gone');
+    $('#app').hidden = false;
+    requestAnimationFrame(() => { goTo(i, false); $('#app').classList.add('on'); });
+  }
+  function showIntro() {
+    $('#app').classList.remove('on');
+    $('#intro').classList.remove('gone');
+    $('#intro').scrollTop = 0;
+    history.replaceState(null, '', location.pathname + location.search);
   }
 
   /* ---------- events ---------- */
@@ -222,50 +212,40 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
-    if (b.dataset.open) open(b.dataset.open);
-    else if ('close' in b.dataset) close();
-    else if (b.dataset.go) { const k = +b.dataset.go; if (k !== cur) show(k, k > cur ? 1 : -1); }
-    else if (b.id === 'next') go(1);
-    else if (b.id === 'prev') go(-1);
-    else if ('reset' in b.dataset) fit();
-    else if (b.classList.contains('step')) {
-      if (b.dataset.pin) activate(+b.dataset.pin);
-      else { $$('.step').forEach(s => s.classList.toggle('on', s === b)); }
+    if ('start' in b.dataset) openApp(0);
+    else if (b.dataset.jump) openApp(+b.dataset.jump);
+    else if ('intro' in b.dataset) showIntro();
+    else if (b.dataset.go) {
+      const i = +b.dataset.go;
+      goTo(i);
+      if (b.classList.contains('more') || b.closest('.recap')) pages[i].scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
     }
-    else if (b.dataset.key && cur >= 0) {
-      const p = T.plans[cur], o = p.options.find(x => x.key === b.dataset.key);
-      opts[p.id][o.key] = o.toggle ? b.dataset.v === 'true' : b.dataset.v;
-      saveOpts();
-      const y = $('#stage').scrollTop;
-      show(cur); $('#stage').scrollTop = y;
-      renderHome();
+    else if (b.id === 'prev') goTo(cur - 1);
+    else if (b.id === 'next') goTo(cur >= N ? 0 : cur + 1);
+    else if (b.dataset.k) {
+      const p = T.plans.find(x => x.id === b.dataset.p);
+      const o = p.options.find(x => x.key === b.dataset.k);
+      const v = o.toggle ? !opts[p.id][o.key] : b.dataset.v;
+      if (v === opts[p.id][o.key]) return;
+      opts[p.id][o.key] = v; save();
+      if (o.toggle) { b.setAttribute('aria-checked', v); $('span', b).textContent = v ? 'Yes' : 'Skip'; }
+      else $$(`[data-p="${p.id}"][data-k="${o.key}"]`).forEach(x => x.setAttribute('aria-checked', x.dataset.v === v));
+      $(`[data-plan="${p.id}"]`).innerHTML = planList(p, true);
+      $(`[data-facts="${p.id}"]`).innerHTML = facts(p);
+      drawMap(p);
     }
   });
 
   document.addEventListener('keydown', e => {
-    if (cur < 0) return;
-    if (e.key === 'Escape') close();
-    else if (e.key === 'ArrowRight' && !e.target.closest('.leaflet-container')) go(1);
-    else if (e.key === 'ArrowLeft' && !e.target.closest('.leaflet-container')) go(-1);
+    if ($('#app').hidden || !$('#app').classList.contains('on')) return;
+    if (e.target.closest('.leaflet-container, .seg')) return;
+    if (e.key === 'ArrowRight') goTo(cur + 1);
+    else if (e.key === 'ArrowLeft') goTo(cur - 1);
   });
 
-  // swipe between trips on phones (not on the map)
-  let sx = null, sy = 0;
-  $('#stage').addEventListener('touchstart', e => {
-    if (e.target.closest('.map-card')) { sx = null; return; }
-    sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-  }, { passive: true });
-  $('#stage').addEventListener('touchend', e => {
-    if (sx === null) return;
-    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
-    sx = null;
-  }, { passive: true });
+  /* ---------- start ---------- */
 
-  /* ---------- go ---------- */
-
-  renderHome();
-  initMap();
-  const h = location.hash.slice(1);
-  if (T.plans.some(p => p.id === h)) open(h);
+  const h = location.hash.replace('#idea-', '');
+  const start = h === 'wrap' ? N : T.plans.findIndex(p => p.id === h);
+  if (start >= 0) openApp(start);
 })();

@@ -1,6 +1,6 @@
 # Bay Area, winter break
 
-Five day trips around the Bay for the family. The home page shows a card per trip; tap one to open it as a slide with the itinerary, times, choices and a little map, then flip to the next (buttons, arrow keys or swipe). Each trip has its own link, e.g. `/#c`.
+Five day trip ideas from Shane & Emma, built for phones like a story: an intro screen, then one screen per idea (pitch, choices that re-time the day, itinerary, little map) that you swipe or tap through, then a wrap-up. Each idea has its own link, e.g. `/#idea-c`.
 
 Plain HTML, CSS and JavaScript. No build step.
 
