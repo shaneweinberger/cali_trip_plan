@@ -42,8 +42,7 @@
   /* ---------- pages ---------- */
 
   function facts(p) {
-    const s = steps(p);
-    return `<span><small>Start</small>${when(s[0])}</span><span><small>Home</small>${when(s[s.length - 1])}</span>`;
+    return p.length ? `<span>${esc(p.length)}</span>` : '';
   }
 
   const choiceNote = (o, v) => esc((o.choices.find(c => c.v === v) || {}).note || '');

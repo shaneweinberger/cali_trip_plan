@@ -52,6 +52,7 @@ window.TRIP = {
   plans: [
     {
       id: 'a',
+      length: 'Full day',
       name: 'Napa',
       vibe: 'One of Shane and Emma’s top days',
       tags: ['Wait for Shane?'],
@@ -83,6 +84,7 @@ window.TRIP = {
     },
     {
       id: 'b',
+      length: 'Afternoon day',
       name: 'Lands End & Baker Beach',
       vibe: 'Wait for Shane?',
       color: '#12708a',
@@ -107,6 +109,7 @@ window.TRIP = {
     },
     {
       id: 'c',
+      length: 'Afternoon & evening',
       name: 'Presidio & the Marina',
       vibe: 'Wait for Shane?',
       color: '#2f7d43',
@@ -139,6 +142,7 @@ window.TRIP = {
     },
     {
       id: 'e',
+      length: 'Full day',
       name: 'Sausalito',
       color: '#c8402a',
       pitch: 'A beautiful, chill hike in the mountains above Sausalito, looking down at the town and the bay. Not too hard, and we can do it one way or there and back. Then a wander around Sausalito and dinner by the water.',
@@ -157,6 +161,7 @@ window.TRIP = {
     },
     {
       id: 'd',
+      length: 'Full day',
       name: 'Tennessee Valley hike',
       vibe: 'Hike day',
       color: '#b4570f',
