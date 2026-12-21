@@ -21,8 +21,8 @@ window.TRIP = {
   // how many photos each stop has: images/<key>-1.jpg, -2.jpg, ...
   // stops not listed here show no photo
   photos: {
-    fontanella: 2, vinetrail: 2, landsend: 2, baker: 2, parade: 3,
-    alta: 3, sausalito: 1, 'sausalito-dinner': 1, tv: 3
+    fontanella: 2, vinetrail: 2, landsend: 2, baker: 2, parade: 2,
+    alta: 4, sausalito: 1, 'sausalito-dinner': 1, tv: 3
   },
 
   places: {
