@@ -47,7 +47,7 @@ window.TRIP = {
   plans: [
     {
       id: 'a',
-      name: 'Napa day',
+      name: 'Napa',
       vibe: 'One of Shane and Emma’s top days',
       tags: ['Wait for Shane?'],
       color: '#9c2f6a',
@@ -143,7 +143,7 @@ window.TRIP = {
     },
     {
       id: 'e',
-      name: 'Sausalito day',
+      name: 'Sausalito',
       color: '#c8402a',
       pitch: 'A beautiful, chill hike in the mountains above Sausalito, looking down at the town and the bay. Not too hard, and we can do it one way or there and back. Then a wander around Sausalito and dinner by the water.',
       options: [],
@@ -161,7 +161,7 @@ window.TRIP = {
     },
     {
       id: 'd',
-      name: 'Tennessee Valley hike day',
+      name: 'Tennessee Valley hike',
       vibe: 'Hike day',
       color: '#b4570f',
       pitch: 'A hike in Marin, just across the Golden Gate. Lots of amazing options, with beautiful mountains by the coast overlooking the ocean, Mount Tam, and views of the Golden Gate and the city. No one route in mind, they’re all great, though it would be cool to end at Black Sand Beach.',

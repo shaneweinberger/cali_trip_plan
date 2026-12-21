@@ -109,13 +109,26 @@
     watchCards(p);
   }
 
+  // on wide screens the map sits beside the stops and follows along
+  const wide = matchMedia('(min-width: 1000px)');
+  function focusStop(p, k) {
+    const m = maps[p.id], s = acts(p)[k];
+    if (!m || !s || !s.place || !m.byPlace[s.place]) return;
+    const mk = m.byPlace[s.place];
+    m.map.flyTo(mk.getLatLng(), Math.max(m.map.getZoom(), 12), { duration: calm ? 0 : .8 });
+    mk.openPopup();
+  }
+
   // the stop nearest the middle of the screen gets the spotlight
   const watchers = {};
   function watchCards(p) {
     const root = $(`#idea-${p.id}`);
     if (!('IntersectionObserver' in window)) { $$('.card', root).forEach(c => c.classList.add('on')); return; }
     if (watchers[p.id]) watchers[p.id].disconnect();
-    const io = watchers[p.id] = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('on', e.isIntersecting)),
+    const io = watchers[p.id] = new IntersectionObserver(es => es.forEach(e => {
+      e.target.classList.toggle('on', e.isIntersecting);
+      if (e.isIntersecting && wide.matches) focusStop(p, +e.target.id.split('-')[1]);
+    }),
       { root, rootMargin: '-35% 0px -35% 0px' });
     $$('.card', root).forEach(c => io.observe(c));
   }
@@ -188,22 +201,34 @@
         maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(map);
       m = maps[p.id] = { map, layer: L.layerGroup().addTo(map) };
+      // refit whenever the map's box changes size (layout settling, window resize)
+      if ('ResizeObserver' in window) {
+        let w = 0, h = 0;
+        const mapRO = new ResizeObserver(([e]) => {
+          const r = e.contentRect;
+          if (Math.round(r.width) === w && Math.round(r.height) === h) return;
+          w = Math.round(r.width); h = Math.round(r.height);
+          map.invalidateSize(); if (m.fit) m.fit();
+        });
+        mapRO.observe(el);
+      }
     }
     m.layer.clearLayers();
+    m.byPlace = {};
     const done = new Set(), pts = [];
     acts(p).forEach((s, k) => {
       if (!s.place || done.has(s.place)) return;
       done.add(s.place); pts.push({ ...P[s.place], s, n: k + 1 });
     });
     L.polyline(pts.map(x => x.ll), { color: p.color, weight: 4, opacity: .75, dashArray: '1 9', lineCap: 'round' }).addTo(m.layer);
-    pts.forEach(x => L.marker(x.ll, {
+    pts.forEach(x => m.byPlace[x.s.place] = L.marker(x.ll, {
       icon: L.divIcon({ className: 'pin', html: `<span style="--c:${p.color}">${x.n}</span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -12] }),
       title: x.name,
     }).bindPopup(`<b>${esc(x.name)}</b>${when(x.s)} · ${esc(x.s.what)}`, { closeButton: false }).addTo(m.layer));
-    m.map.invalidateSize();
     const b = L.latLngBounds(pts.map(x => x.ll));
-    if (pts.length > 1) m.map.fitBounds(b, { padding: [28, 28], maxZoom: 14 });
-    else m.map.setView(b.getCenter(), 13);
+    m.fit = () => pts.length > 1 ? m.map.fitBounds(b, { padding: [28, 28], maxZoom: 14 }) : m.map.setView(b.getCenter(), 13);
+    m.map.invalidateSize();
+    m.fit();
   }
 
   /* ---------- paging ---------- */
