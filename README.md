@@ -28,4 +28,4 @@ Drop a photo at `images/fontanella.jpg` and it shows up on the Napa slide. To ad
 
 ## Credits
 
-Map: [Leaflet](https://leafletjs.com) (vendored in `vendor/leaflet`, BSD-2), tiles © OpenStreetMap contributors © CARTO.
+Map: [Leaflet](https://leafletjs.com) (vendored in `vendor/leaflet`, BSD-2), map tiles © OpenStreetMap contributors (free, no API key).

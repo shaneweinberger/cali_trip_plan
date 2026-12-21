@@ -216,6 +216,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* map bits */
 .leaflet-container { font-family: var(--body); }
 .leaflet-control-attribution { font-size: 10px; }
+.leaflet-tile-pane { filter: saturate(.75) brightness(1.03); }
 .pin span {
   display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50% 50% 50% 6px;
   background: var(--c); color: #fff; font: 800 14px var(--head); border: 2.5px solid #fff;
