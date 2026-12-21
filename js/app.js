@@ -64,9 +64,12 @@
   }
 
   const photo = s => {
-    const key = s.photo || s.place;
-    return `<figure class="snap"><img src="images/${key}.jpg" alt="${esc(s.what)}" loading="lazy" onerror="this.parentNode.classList.add('empty');this.remove()">
-    <span class="snap-empty"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><circle cx="12" cy="13" r="3.5"/><path d="M9 6 L10.5 3.5 H13.5 L15 6"/></svg>Our photo coming soon</span></figure>`;
+    const key = s.photo || s.place, n = (T.photos || {})[key] || 0;
+    if (!n) return '';
+    const imgs = Array.from({ length: n }, (_, i) =>
+      `<img src="images/${key}-${i + 1}.jpg" alt="${esc(s.what)}${n > 1 ? `, photo ${i + 1} of ${n}` : ''}" loading="lazy">`).join('');
+    return `<figure class="snap${n > 1 ? ' multi' : ''}"><div class="gal">${imgs}</div>${n > 1
+      ? `<div class="dots" aria-hidden="true"><i class="on"></i>${'<i></i>'.repeat(n - 1)}</div><span class="gal-n">1/${n}</span>` : ''}</figure>`;
   };
   const around = s => `${s.approx ? 'Around' : 'Suggested:'} ${fmt(s.t)}`;
   const acts = p => steps(p).filter(s => !s.leg);
@@ -91,7 +94,7 @@
   function cards(p, isNew) {
     const list = acts(p);
     return list.map((s, k) => `
-      <article class="card${s.key ? ' key' : ''}${isNew(s)}" id="${p.id}-${k}">
+      <article class="card${s.key ? ' key' : ''}${photo(s) ? '' : ' nophoto'}${isNew(s)}" id="${p.id}-${k}">
         <div class="card-top"><b class="num">${k + 1}</b><span>Stop ${k + 1} of ${list.length}</span>${s.key ? '<em>Highlight</em>' : ''}</div>
         <h4>${esc(s.what)}</h4>
         <p class="card-time">${around(s)}</p>
@@ -327,4 +330,20 @@
   const h = location.hash.replace('#idea-', '');
   const start = h === 'wrap' ? N : T.plans.findIndex(p => p.id === h);
   if (start >= 0) openApp(start);
+  // photo galleries: keep the dots and counter in step with the swipe
+  document.addEventListener('scroll', e => {
+    const g = e.target;
+    if (!g.classList || !g.classList.contains('gal')) return;
+    const i = Math.round(g.scrollLeft / g.clientWidth), f = g.parentNode;
+    f.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === i));
+    const c = f.querySelector('.gal-n');
+    if (c) c.textContent = `${i + 1}/${f.querySelectorAll('img').length}`;
+  }, true);
+  // tap/click a photo to see the next one (handy with a mouse)
+  document.addEventListener('click', e => {
+    const g = e.target.closest('.snap.multi .gal');
+    if (!g) return;
+    const w = g.clientWidth, end = g.scrollLeft + w >= g.scrollWidth - 4;
+    g.scrollTo({ left: end ? 0 : g.scrollLeft + w, behavior: 'smooth' });
+  });
 })();

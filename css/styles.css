@@ -213,12 +213,18 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 
 /* time disclaimer + photo slots */
 .rough { color: var(--mute); font-size: 14.5px; margin: -6px 0 18px; padding-left: 12px; border-left: 3px solid var(--sun); }
-.snap { margin: 12px 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--soft); }
-.snap img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.snap-empty { display: none; }
-.snap.empty { display: grid; place-items: center; border: 2px dashed color-mix(in srgb, var(--c) 35%, #fff); background: color-mix(in srgb, var(--c) 6%, #fff); aspect-ratio: 16 / 7; }
-.snap.empty .snap-empty { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--c); font-weight: 600; font-size: 14px; text-align: center; padding: 12px; }
-.snap-empty svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.snap { position: relative; margin: 12px 0 4px; border-radius: 16px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--soft); }
+.gal {
+  display: flex; height: 100%; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none;
+}
+.snap.multi .gal { cursor: pointer; }
+.gal::-webkit-scrollbar { display: none; }
+.gal img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; display: block; scroll-snap-align: center; scroll-snap-stop: always; }
+.dots { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center; gap: 8px; pointer-events: none; }
+.dots i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .55); box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: background .2s, transform .2s; }
+.dots i.on { background: #fff; transform: scale(1.25); }
+.gal-n { position: absolute; top: 10px; right: 10px; background: rgba(0, 0, 0, .5); color: #fff; font: 700 12px var(--body); padding: 3px 9px; border-radius: 999px; pointer-events: none; }
 
 /* ---------- itinerary: numbered overview + stop-by-stop cards ---------- */
 
@@ -280,7 +286,7 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
 .card-text { color: var(--mute); font-size: 16.5px; }
 .card .snap { margin-top: 10px; flex: 1 1 auto; min-height: 120px; aspect-ratio: auto; transform: scale(.94); transition: transform .6s cubic-bezier(.2, .9, .3, 1.1); }
 .card.on .snap { transform: none; }
-.card .snap.empty { aspect-ratio: auto; }
+.card.nophoto { justify-content: center; }
 .card.fresh { animation: flashcard 1.2s ease; }
 @keyframes flashcard { 0% { box-shadow: 0 0 0 6px var(--sun); } 100% { box-shadow: 0 14px 30px -20px rgba(0, 0, 0, .35); } }
 
@@ -326,7 +332,6 @@ button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-c
   .cards { grid-column: 1; padding: 0 0 40px var(--pad); }
   .card { height: auto; min-height: 0; max-height: none; margin: 0 0 22px; }
   .card .snap { flex: none; aspect-ratio: 16 / 10; }
-  .card .snap.empty { aspect-ratio: 16 / 7; }
   .tail {
     grid-column: 2; grid-row: 2 / span 2; align-self: start;
     position: sticky; top: 20px; padding: 36px 0 0;
