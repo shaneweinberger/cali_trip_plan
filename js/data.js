@@ -55,7 +55,7 @@ window.TRIP = {
       length: 'Full day',
       name: 'Napa',
       vibe: 'One of Shane and Emma’s top days',
-      tags: ['Wait for Shane?'],
+      tags: ['Wait for Shane'],
       color: '#9c2f6a',
       pitch: 'Wine country. Wine tasting at an amazing winery that Emma and I loved, super quaint and family run. Then on to Calistoga, a beautiful small town at the end of the valley, for lunch, and an afternoon bike ride through the vineyards. This was one of Emma and I’s favorite days.',
       options: [
@@ -87,7 +87,7 @@ window.TRIP = {
       id: 'b',
       length: 'Afternoon day',
       name: 'Lands End & Baker Beach',
-      vibe: 'Wait for Shane?',
+      vibe: 'Wait for Shane',
       color: '#12708a',
       pitch: 'The most beautiful trail in the whole city, a coastal path above the cliffs over the ocean, with views of the Golden Gate. Then lunch in or near Golden Gate Park, or on Fillmore Street with some shopping, finishing the day with a sunset at Baker Beach.',
       options: [
@@ -112,7 +112,7 @@ window.TRIP = {
       id: 'c',
       length: 'Afternoon & evening',
       name: 'Presidio & the Marina',
-      vibe: 'Wait for Shane?',
+      vibe: 'Wait for Shane',
       color: '#2f7d43',
       pitch: 'A big afternoon walk through the Presidio, an old army post turned into a stunning park, one of my favorite in the city. Then dinner, either in the park at Dalida, a fantastic Mediterranean restaurant, or in the Marina, which has lots of great streets and restaurants.',
       options: [
